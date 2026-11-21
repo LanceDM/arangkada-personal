@@ -71,7 +71,7 @@ describe('the Overview', () => {
     expect(text(view)).toContain('2 dry run, 1 test accounts apart');
     expect(text(view)).toContain("All 5 of the study's participants, at the stage their own home shows them.");
     expect([...view.querySelectorAll('li')].map(item => item.textContent)).toEqual([
-      'Consent1', 'Levels 1–113', 'Done1', 'Not in the course yet2', 'Level 23',
+      'Consent1', 'Levels 1–63', 'Done1', 'Not in the course yet2', 'Level 23',
     ]);
   });
 

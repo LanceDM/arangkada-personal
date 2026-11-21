@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { consentRecords } from './consentRecords';
-import { STUDY_EXPORT_COLUMNS, studyExportRow, studySummaryLine, type StudyExportSource } from './studyExport';
+import { STUDY_EXPORT_COLUMNS, studyExportRow, studyScopesOf, studySummaryLine, type StudyExportSource } from './studyExport';
 
 const T = Date.UTC(2026, 10, 5, 8);
 const { marker } = consentRecords({ participantCode: 'P-0003', fullName: 'Juan dela Cruz', typedSignature: 'Juan dela Cruz', age: 27, language: 'en', at: T });
@@ -70,5 +70,14 @@ describe("the export's summary line", () => {
     expect(studySummaryLine(done, certified, 40)).toMatch(/certified .*post-test finished \(medium\)$/);
     const fresh = { started: false, frontierLevel: 0, endReason: null };
     expect(studySummaryLine(studyExportRow(source({ course: fresh })), fresh, 0)).toContain('not started');
+  });
+});
+
+describe("the study's scope in study.csv", () => {
+  it('names the scope each course-log entry was played under, an unrecorded entry as the whole course', () => {
+    expect(studyScopesOf(undefined)).toBeNull();
+    expect(studyScopesOf([])).toBeNull();
+    expect(studyScopesOf([{ studyLastLevel: 6 }, { studyLastLevel: 6 }])).toBe('6');
+    expect(studyScopesOf([{}, { studyLastLevel: 6 }])).toBe('11;6');
   });
 });

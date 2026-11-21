@@ -139,13 +139,18 @@ const watch: PilotPoolRepository['watch'] = (onChange, onError) => {
       onSnapshot(
         doc(db, 'users', uid, 'course', 'cursor'),
         snap => {
-          const data = snap.data() as { phase?: { kind?: string; level?: number }; seq?: number; updatedAt?: number } | undefined;
+          const data = snap.data() as { phase?: { kind?: string; level?: number; reason?: string }; seq?: number; updatedAt?: number } | undefined;
           const phase = data?.phase;
-          const kind = phase?.kind === 'FINAL' || phase?.kind === 'CERTIFIED' ? phase.kind : 'DRIVE';
+          // FINISHED (the end path) keeps its reason; before this it fell through to DRIVE, read as Level 0, the tutorial.
+          const kind = phase?.kind === 'FINAL' || phase?.kind === 'CERTIFIED' || phase?.kind === 'FINISHED' ? phase.kind : 'DRIVE';
           const started = Boolean(phase) && !(phase?.kind === 'MODULE' && phase.level === 0 && !data?.seq);
           update({
             cursor: started
-              ? { state: { kind, ...(kind === 'DRIVE' ? { level: phase?.level ?? 0 } : {}) }, outcome: null, updatedAt: Number(data?.updatedAt ?? 0) }
+              ? {
+                  state: { kind, ...(kind === 'DRIVE' ? { level: phase?.level ?? 0 } : {}), ...(kind === 'FINISHED' ? { reason: phase?.reason ?? 'final_attempts' } : {}) },
+                  outcome: null,
+                  updatedAt: Number(data?.updatedAt ?? 0),
+                }
               : null,
           });
         },

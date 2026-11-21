@@ -21,7 +21,21 @@ export interface StudyInviteDoc {
   open: boolean;
   createdAt: number;
   closedAt: number | null;
+  /**
+   * How many may join with it: a number, or null for no limit. Absent on an
+   * invite created before limits, which has none.
+   */
+  maxUses?: number | null;
+  /**
+   * How many have joined with it, moved on by one in each enrolment's own
+   * write. Absent on an invite created before counting, which is not counted.
+   */
+  uses?: number;
 }
+
+/** Whether the invite has a limit and has reached it. */
+export const inviteUsedUp = (invite: Pick<StudyInviteDoc, 'maxUses' | 'uses'>): boolean =>
+  typeof invite.maxUses === 'number' && typeof invite.uses === 'number' && invite.uses >= invite.maxUses;
 
 export interface StudyCounterDoc {
   /** The number the next enrolment in the cohort takes. */
@@ -47,12 +61,15 @@ export interface EnrolmentDoc {
   enrolledAt: number;
 }
 
-export const newInvite = (cohort: StudyCohort, at: number): StudyInviteDoc => ({
+/** A new invite: open, counted from 0, with a limit of `maxUses` joins or none. */
+export const newInvite = (cohort: StudyCohort, at: number, maxUses: number | null = null): StudyInviteDoc => ({
   schemaVersion: STUDY_SCHEMA_VERSION,
   cohort,
   open: true,
   createdAt: at,
   closedAt: null,
+  maxUses,
+  uses: 0,
 });
 
 /** The two records one enrolment writes, which name each other. */

@@ -15,7 +15,7 @@
  * | QUIZ(L)              | every competency passed (2 of 3 each)             | DRIVE(L)                                  |
  * | QUIZ(L)              | some failed, attempts left (max 3)                | QUIZ(L): the failed competencies, new items |
  * | QUIZ(L)              | third attempt failed                              | QUIZ_REVIEW(L): module review (OPEN), then DRIVE(L) |
- * | DRIVE(L) / REPEAT(L) | every competency done                             | MODULE(L+1), or FINAL after L11           |
+ * | DRIVE(L) / REPEAT(L) | every competency done                             | MODULE(L+1), or FINAL after STUDY_LAST_LEVEL |
  * | DRIVE(L) / REPEAT(L) | otherwise                                         | REPEAT(L): only the not-done competencies |
  * | FINAL                | passed / failed                                   | CERTIFIED / FINAL                         |
  *
@@ -63,6 +63,20 @@ import {
 export const TUTORIAL_STAGE = 0;
 export const FINAL_STAGE = 12;
 export const LAST_COMPETENCY_STAGE = 11;
+
+/**
+ * The study's scope: the last course level before the final exam. Finishing it
+ * (every competency done, as for any level) goes to FINAL, not the next level.
+ * 6 since 2026-11-20, to cut dropout: Levels 1-6 already teach and grade all 11
+ * competencies, and the final exam is unchanged. A team decision, pending the
+ * adviser. 11 is the whole course, exactly as before. It is part of RUN_CONFIG,
+ * and every course-log entry records it.
+ */
+export const STUDY_LAST_LEVEL: CompetencyStage = 6;
+
+/** Whether a course level is played before the final under a scope; the tutorial and the final always are. */
+export const inStudyScope = (level: number, lastLevel: number = STUDY_LAST_LEVEL): boolean =>
+  level <= lastLevel || level === FINAL_STAGE;
 /** Attempts per competency in a stage (the first drive and repeats), then done and flagged. */
 export const COMPETENCY_ATTEMPT_CAP = 3;
 
@@ -200,11 +214,15 @@ const expect = (cursor: CourseCursor, kinds: CoursePhase['kind'][], what: string
   if (!kinds.includes(cursor.phase.kind)) throw new IllegalTransition(`${what} is not legal in ${phaseId(cursor.phase)}`);
 };
 
-/** MODULE(L) -> QUIZ(L), or the tutorial's MODULE(0) -> DRIVE(0). */
-export const lessonsRead = (cursor: CourseCursor): CourseCursor => {
+/**
+ * MODULE(L) -> QUIZ(L), or the tutorial's MODULE(0) -> DRIVE(0). A module past
+ * the scope (a cursor saved before the scope was shortened) leads to FINAL.
+ */
+export const lessonsRead = (cursor: CourseCursor, lastLevel: number = STUDY_LAST_LEVEL): CourseCursor => {
   expect(cursor, ['MODULE'], 'lessons_read');
   const level = (cursor.phase as { level: number }).level;
   if (level === TUTORIAL_STAGE) return { ...cursor, phase: { kind: 'DRIVE', level } };
+  if (level > lastLevel) return { ...cursor, phase: { kind: 'FINAL' }, stage: {}, quiz: null };
   if (!isCompetencyStage(level)) throw new IllegalTransition(`no module stage ${level}`);
   return {
     ...cursor,
@@ -225,14 +243,23 @@ export interface QuizAnswer {
  * attempts; after the third the learner reviews the module for the failed ones
  * (what follows that review is OPEN; for now, the drive).
  */
-export const quizSubmitted = (cursor: CourseCursor, answers: readonly QuizAnswer[]): CourseCursor => {
+export const quizSubmitted = (
+  cursor: CourseCursor,
+  answers: readonly QuizAnswer[],
+  /**
+   * Competencies the quiz could ask no item for: the bank serves none for
+   * this stage. Like a drive's `unmeasurable`, each is closed for the quiz,
+   * neither passed nor failed, so it cannot hold the drive shut for ever.
+   */
+  unaskable: readonly DrivingCompetency[] = []
+): CourseCursor => {
   expect(cursor, ['QUIZ'], 'quiz_submitted');
   const level = (cursor.phase as { level: CompetencyStage }).level;
   const quiz = cursor.quiz!;
   const passedNow = quiz.remaining.filter(
     competency => answers.filter(answer => answer.competency === competency && answer.correct).length >= QUIZ_PASS_CORRECT
   );
-  const remaining = quiz.remaining.filter(competency => !passedNow.includes(competency));
+  const remaining = quiz.remaining.filter(competency => !passedNow.includes(competency) && !unaskable.includes(competency));
   const seenItems = [...quiz.seenItems, ...answers.map(answer => answer.itemId)];
   const passed = [...quiz.passed, ...passedNow];
 
@@ -359,6 +386,16 @@ export interface DriveInput {
    * measured, and stays open.
    */
   unmeasurable?: readonly DrivingCompetency[];
+  /**
+   * The competencies this drive placed but never asked, because it ended
+   * early (a crash or a timeout). Nothing measured them, so they get no
+   * decision and no reward, but the drive still counts as one of their
+   * attempts: otherwise a drive that keeps ending before them repeats the
+   * stage for ever. At the cap they are closed, flagged.
+   */
+  unasked?: readonly DrivingCompetency[];
+  /** The study's scope (STUDY_LAST_LEVEL when absent): the level after which the course goes to FINAL. */
+  lastLevel?: number;
 }
 
 /** Scenarios a practice or review adds: the competency's 3 in the repeat drive. */
@@ -379,7 +416,7 @@ const awaitsOutcome = (decision: PendingDecision): boolean => decision.awaitsOut
 
 /**
  * Rewards the pending decisions on the competencies `measurements` measured
- * (Option 2, algorithm ledger §2.3a: one episode per competency per level,
+ * (Option 2: one episode per competency per level,
  * gamma = 1). `level` is the stage a drive measured; null for a quiz or the
  * final exam, which always come after the level that decided.
  *
@@ -577,11 +614,27 @@ export const driveCompleted = (cursor: CourseCursor, input: DriveInput): DriveOu
     const progress = stage[competency] ?? freshProgress();
     if (!progress.done) stage[competency] = { ...progress, done: true, pendingReview: false };
   }
+  const measuredHere = new Set(input.measurements.map(m => m.competency));
+  for (const competency of input.unasked ?? []) {
+    if (measuredHere.has(competency)) continue;
+    const progress = { ...(stage[competency] ?? freshProgress()) };
+    if (progress.done) continue;
+    progress.attempts += 1;
+    if (progress.attempts >= COMPETENCY_ATTEMPT_CAP) {
+      progress.done = true;
+      progress.flagged = true;
+      progress.pendingReview = false;
+      flagged.push({ levelId: level, competency });
+    }
+    stage[competency] = progress;
+  }
 
   // 3. Advance.
   const allDone = STAGE_COMPETENCIES[level].every(competency => stage[competency]?.done);
+  // At or past the scope: a stage already open when the scope was shortened ends at FINAL too.
+  const lastLevel = input.lastLevel ?? STUDY_LAST_LEVEL;
   const phase: CoursePhase = allDone
-    ? level === LAST_COMPETENCY_STAGE
+    ? level >= lastLevel
       ? { kind: 'FINAL' }
       : { kind: 'MODULE', level: level + 1 }
     : { kind: 'REPEAT', level };

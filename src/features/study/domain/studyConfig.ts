@@ -13,7 +13,7 @@ const PLACEHOLDER = 'TEAM_TO_SUPPLY';
  * 2026-11-17), so a response cannot be matched to a code from the link.
  */
 export const SURVEY_FORM_URL =
-  'https://docs.google.com/forms/d/e/1FAIpQLScp9jZxj269v6RtqZ_sxw-V7eWcbkBUYOdFMpMTtKYXcu6vIw/viewform';
+  'https://forms.gle/kmXYvKjJZiaGq7MZ6';
 
 /**
  * How a participant reaches the team, shown on every study screen: the team's

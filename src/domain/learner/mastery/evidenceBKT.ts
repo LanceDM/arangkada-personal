@@ -37,9 +37,14 @@ export interface EvidenceBKTModel {
  */
 export const EVIDENCE_BKT_MODEL: EvidenceBKTModel = {
   pInit: 0.5,
-  drive: { pTransit: 0.03, pSlip: 0.1, pGuess: 0.2 },
+  // Guess 0.35, not 0.20: most drive answers are given at full support, where the screen shows
+  // the move, so a learner who does not know the rule still answers right more often (the
+  // team's proposal, pending the adviser).
+  drive: { pTransit: 0.03, pSlip: 0.1, pGuess: 0.35 },
   // A learning step applies: every quiz item is followed by its correct answer and explanation.
-  quiz: { pTransit: 0.03, pSlip: 0.1, pGuess: 0.25 },
+  // Slip 0.2, not 0.10: later levels' items are harder under the same competency, so a learner who
+  // knows it misses more of them (same sources; pending the adviser).
+  quiz: { pTransit: 0.03, pSlip: 0.2, pGuess: 0.25 },
   pre_test: { pTransit: 0, pSlip: 0.1, pGuess: 0.25 },
 };
 

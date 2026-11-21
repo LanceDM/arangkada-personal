@@ -3,6 +3,7 @@
  * shows a score or which block a post-test was routed to: the end screen says
  * only that the answers are saved.
  */
+import { publicAsset } from '@/shared/lib/publicAsset';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ClipboardList, Eye, Timer } from 'lucide-react';
 import type { NotReadyReason, TestSittingState } from '@/features/assessment/application/useTestSitting';
@@ -79,7 +80,7 @@ const Question = ({ state, copy, preview, onLeave }: { state: TestSittingState; 
 
         {current.item.image && (
           <img
-            src={current.item.image}
+            src={publicAsset(current.item.image)}
             alt={t(m.pictureAlt)}
             className="mx-auto max-h-32 sm:max-h-48 w-auto object-contain"
           />

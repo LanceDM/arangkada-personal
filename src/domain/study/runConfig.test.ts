@@ -16,6 +16,10 @@ const RELEASED: Record<string, string> = {
   '2026-11-17b': 'fc8049ce',
   // No setting changed: course drives record their seed and composition, course quizzes what they showed.
   '2026-11-17c': '05844bec',
+  // BKT drive guess 0.35 and quiz slip 0.20 (the team's proposal, pending the adviser).
+  '2026-11-20a': '0f1e7c3d',
+  // The study's scope: Levels 1-6, then the final exam (STUDY_LAST_LEVEL; a team decision, pending the adviser).
+  '2026-11-20b': 'b2dc06a8',
 };
 
 describe('the run config version', () => {

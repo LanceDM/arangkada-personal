@@ -25,7 +25,28 @@ export interface StudyExportSource {
   preTest: { status: TestProgress; finishedAt: number | null };
   postTest: { status: TestProgress; finishedAt: number | null; block: string | null };
   course: CourseProgress;
+  /** The `studyLastLevel` of each course-log entry, in order; absent or empty before the first. */
+  courseLog?: readonly { studyLastLevel?: number }[];
 }
+
+/** The course's scope before STUDY_LAST_LEVEL was recorded (2026-11-20): Levels 1-11. */
+export const SCOPE_BEFORE_RECORDING = 11;
+
+/**
+ * The scopes a participant's course was played under, from its course log:
+ * `6`, or `11;6` for a course begun under the whole course and finished under
+ * the shorter one. An entry with none was logged before the scope was recorded.
+ * Null before the first entry.
+ */
+export const studyScopesOf = (entries: readonly { studyLastLevel?: number }[] | undefined): string | null => {
+  if (!entries || entries.length === 0) return null;
+  const seen: number[] = [];
+  for (const entry of entries) {
+    const scope = typeof entry.studyLastLevel === 'number' ? entry.studyLastLevel : SCOPE_BEFORE_RECORDING;
+    if (!seen.includes(scope)) seen.push(scope);
+  }
+  return seen.join(';');
+};
 
 export interface StudyExportRow {
   code: string;
@@ -44,6 +65,8 @@ export interface StudyExportRow {
   deviceCheckedAt: string | null;
   preTest: TestProgress;
   preTestFinishedAt: string | null;
+  /** The study's scope(s) the course was played under (`studyScopesOf`): the last level before the final. */
+  studyLastLevel: string | null;
   courseEndReason: string | null;
   /** Whether the course ended certified; false for the end path (finished without the certificate), null while it runs. */
   certified: boolean | null;
@@ -60,7 +83,7 @@ export const STUDY_EXPORT_COLUMNS: ReadonlyArray<keyof StudyExportRow> = [
   'consentVersion', 'consentedAt', 'ageBand',
   'gaming', 'device',
   'deviceTouch', 'deviceLandscape', 'deviceMedianFps', 'deviceSlow', 'deviceCheckedAt',
-  'preTest', 'preTestFinishedAt', 'courseEndReason', 'certified', 'postTest', 'postTestBlock', 'postTestFinishedAt',
+  'preTest', 'preTestFinishedAt', 'studyLastLevel', 'courseEndReason', 'certified', 'postTest', 'postTestBlock', 'postTestFinishedAt',
   'surveyOpenedAt', 'surveyConfirmedAt', 'withdrawnAt',
 ];
 
@@ -92,6 +115,7 @@ export const studyExportRow = (source: StudyExportSource): StudyExportRow => ({
   deviceCheckedAt: iso(source.device?.checkedAt),
   preTest: source.preTest.status,
   preTestFinishedAt: iso(source.preTest.finishedAt),
+  studyLastLevel: studyScopesOf(source.courseLog),
   courseEndReason: source.course.endReason,
   certified: source.course.endReason === null ? null : source.course.endReason === 'certified',
   postTest: source.postTest.status,

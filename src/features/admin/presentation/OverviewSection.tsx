@@ -11,6 +11,7 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, HeartPulse, PlayCircle, Re
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { STUDY_LAST_LEVEL } from '@/domain/competencyRouting/course';
 import type { PilotOverview } from '@/features/admin/domain/pilotOverview';
 import type { HealthKind, RecordHealth } from '@/features/admin/domain/recordHealth';
 import { EmptyState, Notice, Panel, SectionHeader, StatTile } from './adminUi';
@@ -73,7 +74,7 @@ const Stages = ({ stages, participants }: { stages: PilotOverview['stages']; par
 const Places = ({ places }: { places: PilotOverview['places'] }) => {
   const most = Math.max(1, ...places.map(entry => entry.participants));
   return (
-    <Panel title="Where the next Continue takes each participant" description="The study's participants in the course: the tutorial, Levels 1–11 or the Final Mission.">
+    <Panel title="Where the next Continue takes each participant" description={`The study's participants in the course: the tutorial, Levels 1–${STUDY_LAST_LEVEL} (the study's scope) or the Final Mission.`}>
       {places.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nobody is in the course yet.</p>
       ) : (
@@ -195,7 +196,7 @@ export const OverviewSection = ({ overview, poolLoading, poolError, records }: O
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile icon={Users} label="Study participants" value={overview.participants} hint={`${cohorts.dryrun} dry run, ${cohorts.test} test accounts apart`} />
             <StatTile icon={UserPlus} label="Joined today" value={study.enrolledToday} hint={`${study.activeNow} active in the last 15 min`} />
-            <StatTile icon={PlayCircle} label="In the course" value={study.inCourse} hint="The tutorial, Levels 1–11 or the Final Mission" />
+            <StatTile icon={PlayCircle} label="In the course" value={study.inCourse} hint={`The tutorial, Levels 1–${STUDY_LAST_LEVEL} or the Final Mission`} />
             <StatTile icon={ClipboardCheck} label="Finished" value={study.done} hint={`${study.withdrawn} withdrawn`} />
           </div>
 

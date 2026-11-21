@@ -34,6 +34,7 @@ import {
   reviewShown,
   sameCursor,
   startingCourse,
+  STUDY_LAST_LEVEL,
   type CompetencyMeasurement,
   type CourseCursor,
   type QuizAnswer,
@@ -188,10 +189,15 @@ const commit = async (
     appBuild: deps.appBuild ?? 'unknown',
     configVersion: RUN_CONFIG_VERSION,
   });
+  // Every course-log entry names the study's scope it was played under.
+  const stamped = (table: QTable): CourseStep => {
+    const step = compute(table);
+    return step.log ? { ...step, log: { ...step.log, studyLastLevel: STUDY_LAST_LEVEL } } : step;
+  };
   const committed = await deps.course.commitStep(uid, {
     table: deps.table,
     expected: from,
-    compute,
+    compute: stamped,
     context: { participantCode: deps.participantCode, levelId: phaseLevel(from.phase), phase: phaseId(from.phase), attemptId: options.attemptId ?? null },
     envelope,
     evidence: options.evidence ?? null,
@@ -358,7 +364,11 @@ export const submitCourseQuiz = async (
     return { competency, correct, total: mine.length, passed: correct >= QUIZ_PASS_CORRECT };
   });
 
-  const submitted = quizSubmitted(cursor, graded);
+  // A competency still to pass with no item in this draw has none the bank
+  // can serve (the draw takes up to 3 of each): it cannot be asked.
+  const asked = new Set(items.map(item => item.competency));
+  const unaskable = (cursor.quiz?.remaining ?? []).filter(competency => !asked.has(competency));
+  const submitted = quizSubmitted(cursor, graded, unaskable);
   const measured = submitted.pending.some(p => competencies.includes(p.competency));
   const measurements = measured
     ? measure(
@@ -499,7 +509,9 @@ export const completeCourseDrive = async (
   // A topic the drive never asked before it ended has no measurement here
   // (pending the adviser): no
   // reward (its open episode waits for its next measurement), and on a stage
-  // drive no decision and no attempt counted, so the repeat asks it.
+  // drive no decision; the repeat asks it. The drive still counts as one of
+  // its attempts (`unasked`), so a stage cannot repeat for ever on drives
+  // that keep ending before it.
   const ended = endedEarly(result);
   const verdicts = competencyVerdicts(run.composed.items, result.logs).map(v => (ended ? { ...v, passed: false } : v));
   const judged = verdicts.filter(v => !ended || wasAsked(v));
@@ -534,7 +546,8 @@ export const completeCourseDrive = async (
   const placed = new Set(run.composed.items.map(item => item.competency));
   const unmeasurable = driveCompetencies(cursor).filter(competency => !placed.has(competency));
   const { step } = await commit(deps, uid, cursor, table => {
-    const drive = driveCompleted(cursor, { measurements, scenarioIds, table, rng: random, now, unmeasurable });
+    const unasked = ended ? [...placed].filter(competency => !measurements.some(m => m.competency === competency)) : [];
+    const drive = driveCompleted(cursor, { measurements, scenarioIds, table, rng: random, now, unmeasurable, unasked });
     return {
       cursor: drive.cursor,
       decisions: drive.decisions,
@@ -542,7 +555,9 @@ export const completeCourseDrive = async (
       operations: drive.operations,
       log: {
         schemaVersion: 1, kind: 'drive', levelId: run.levelId, phase: phaseId(cursor.phase), attemptId, verdicts: logged, timestamp: now,
-        ...(drive.decisions.some(d => d.source === 'cap') ? { endReason: 'cap_reached' as const } : {}),
+        ...(drive.decisions.some(d => d.source === 'cap') || unasked.some(c => drive.cursor.flagged.some(f => f.levelId === run.levelId && f.competency === c) && !cursor.flagged.some(f => f.levelId === run.levelId && f.competency === c))
+          ? { endReason: 'cap_reached' as const }
+          : {}),
       },
     };
   }, { attemptId, evidence });

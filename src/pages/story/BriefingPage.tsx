@@ -15,10 +15,18 @@ import { useStoryRun } from './storyRunContext';
  */
 const BriefingPage = () => {
   const navigate = useNavigate();
-  const { activeLevel, levelConfig, weakArea, course, beginDrive, courseBriefing } = useStoryRun();
+  const { activeLevel, levelConfig, weakArea, course, beginDrive, courseBriefing, courseReentering } = useStoryRun();
 
   // `buildLevelConfig` returns null for a level id with no content behind it.
   if (activeLevel === null || !levelConfig) return <Navigate to="/play/story" replace />;
+  // A reload in the per-competency course: it re-enters the course first.
+  if (courseReentering) {
+    return (
+      <AppLayout showFooter={false}>
+        <div className="mx-auto mt-10 h-48 max-w-xl rounded-xl bg-muted animate-pulse" aria-busy="true" />
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout showFooter={false}>

@@ -36,6 +36,7 @@ const LevelMapPage = () => {
             backTo: routing.participant ? '/study' : undefined,
             loading: course.loading,
             onContinue: course.continueCourse,
+            studyLastLevel: course.studyLastLevel,
           }
         }
         aside={course?.error && <p className="text-sm text-destructive"><Say {...course.error} /></p>}

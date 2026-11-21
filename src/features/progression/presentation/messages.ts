@@ -14,6 +14,9 @@ export const mapMessages = {
   continueCourse: { en: 'CONTINUE COURSE →' },
   finish: { en: 'FINISH' },
   next: { en: 'NEXT' },
+  // Levels past the study's scope (STUDY_LAST_LEVEL).
+  notInStudy: { en: 'NOT PART OF THE STUDY' },
+  outsideStudy: { en: 'OUTSIDE THE STUDY COURSE' },
   start: { en: 'START' },
   level: (id: number): Localized => ({ en: `LEVEL ${id}` }),
 } as const;

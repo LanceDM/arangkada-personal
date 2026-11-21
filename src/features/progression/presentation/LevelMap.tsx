@@ -27,6 +27,12 @@ export interface LevelMapCourse {
   backTo?: string;
   loading: boolean;
   onContinue: () => void;
+  /**
+   * The study's scope (STUDY_LAST_LEVEL): Levels above it, before the final
+   * exam, are not part of the course. A participant sees them locked; a team
+   * account may play them as free replays. Absent: every level is in the course.
+   */
+  studyLastLevel?: number;
 }
 
 interface LevelMapProps {
@@ -35,6 +41,9 @@ interface LevelMapProps {
   /** Rendered under the header: the developers' and admins' routing override. */
   aside?: ReactNode;
 }
+
+/** The final exam's level: always in the course, whatever the scope. */
+const FINAL_LEVEL_ID = 12;
 
 const LevelMap = ({ onSelectLevel, course, aside }: LevelMapProps) => {
   const { levelResults, totalScore } = useProgressStore();
@@ -106,9 +115,12 @@ const LevelMap = ({ onSelectLevel, course, aside }: LevelMapProps) => {
             // is below it can be replayed, the frontier is Continue, and what
             // is above it waits.
             const isFrontier = course ? level.id === course.frontierLevelId : false;
+            const outOfScope = course?.studyLastLevel !== undefined && level.id > course.studyLastLevel && level.id < FINAL_LEVEL_ID;
             const isUnlocked = course
               ? course.openAll ||
-                (course.replays
+                (outOfScope
+                  ? course.replays
+                  : course.replays
                   ? course.certified || (course.frontierLevelId !== null && level.id <= course.frontierLevelId)
                   : level.id === course.frontierLevelId)
               : true; // For testing purposes, all levels are unlocked
@@ -126,6 +138,11 @@ const LevelMap = ({ onSelectLevel, course, aside }: LevelMapProps) => {
                 <div className={`flex-1 ${isLeft ? 'text-right' : 'text-left'}`}>
                   <p className="font-display text-xs text-muted-foreground">{t(m.level(level.id))}</p>
                   <p className="font-body text-sm font-semibold text-foreground">{playableLevelName(level, language)}</p>
+                  {outOfScope && (
+                    <p className="font-display text-[10px] tracking-wider text-muted-foreground">
+                      {t(course!.replays ? m.outsideStudy : m.notInStudy)}
+                    </p>
+                  )}
                   <div className="flex gap-0.5 mt-1" style={{ justifyContent: isLeft ? 'flex-end' : 'flex-start' }}>
                     {[1, 2, 3].map(s => (
                       <Star

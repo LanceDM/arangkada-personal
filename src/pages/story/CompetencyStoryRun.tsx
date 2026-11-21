@@ -6,12 +6,13 @@ import type { ActionLog, LevelResult } from '@/domain/learner/attempt';
 import { competencyText } from '@/domain/learner/profile';
 import { mistakesIn, starsForMistakes } from '@/domain/learner/stars';
 import { QUIZ_PASS_CORRECT } from '@/domain/learner/stageCompetencies';
-import { phaseLevel, reviewsDue, type CourseCursor } from '@/domain/competencyRouting/course';
+import { STUDY_LAST_LEVEL, inStudyScope, phaseLevel, reviewsDue, type CourseCursor } from '@/domain/competencyRouting/course';
 import { useProgressStore } from '@/features/progression';
 import {
   LEVELS,
 
   competencyCourseProgressOf,
+  CourseConflictError,
   courseDepsFor,
   finishCourseDrive,
   finishCourseQuizReview,
@@ -42,7 +43,43 @@ const NO_PRIOR_LOGS: readonly ActionLog[] = [];
 const stillOpen = (cursor: CourseCursor): string[] =>
   Object.entries(cursor.stage).filter(([, progress]) => progress && !progress.done).map(([competency]) => competency);
 
+/** How long opening a quiz may take before the briefing offers Retry: a slow connection otherwise shows "Loading" with no end. */
+const QUIZ_LOAD_TIMEOUT_MS = 20_000;
+
+const withTimeout = <T,>(work: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+    work.then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+
 const topicsOf = (competencies: readonly string[]) => competencies.map(c => competencyText(c).en).join(', ');
+
+/**
+ * Why each topic of a stage is asked again, or why the course moved on
+ * without it: the reason the results screen gives under its next step. A
+ * pass that is repeated is said to be one, never put down to chance.
+ */
+const repeatReasons = (before: CourseCursor, after: CourseCursor, levelId: number, unasked: ReadonlySet<string>): Localized[] => {
+  const reasons: Localized[] = [];
+  if (after.phase.kind === 'REPEAT') {
+    for (const competency of stillOpen(after)) {
+      const progress = after.stage[competency as keyof CourseCursor['stage']];
+      if (!progress) continue;
+      const name = competencyText(competency).en;
+      const next = progress.attempts + 1;
+      if (unasked.has(competency)) {
+        reasons.push(m.courseRepeatUnasked(name, next));
+      } else if (progress.lastResult === 'passed') reasons.push(m.courseRepeatPassed(name, next));
+      else reasons.push(m.courseRepeatFailed(name, next));
+    }
+  }
+  const capped = after.flagged.filter(f => f.levelId === levelId && !before.flagged.some(b => b.levelId === f.levelId && b.competency === f.competency));
+  if (capped.length > 0) reasons.push(m.courseCapReached(topicsOf(capped.map(f => f.competency))));
+  return reasons;
+};
 
 /** The course's quiz rule, read the way the course grades it: 2 of 3 for every competency asked. */
 /** A stage's quiz is behind the participant once its drive or a repeat is reached. */
@@ -79,7 +116,7 @@ interface CompetencyStoryRunProps {
  * takes the participant to wherever their course stands. A stage is its module,
  * its Short Quiz (the gate: 2 of 3 per competency, three attempts, then the
  * module again), its drive and the repeat drives the course decides, then the
- * next stage; after Level 11, the final exam. No free replay: the course is the
+ * next stage; after the study's last level (STUDY_LAST_LEVEL), the final exam. No free replay: the course is the
  * whole of Story Mode for an account on it.
  */
 const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
@@ -208,27 +245,66 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
 
   // The quiz of a stage being briefed: lessons are marked read as the briefing opens, then the draw is made.
   const quizPhase = cursor && (cursor.phase.kind === 'MODULE' || cursor.phase.kind === 'QUIZ') && cursor.phase.level !== 0;
+  // A reload of a run screen has no plan in memory: re-enter the course,
+  // which opens the briefing it stands at (with its own quiz) or the map.
+  const reentryTaken = useRef(false);
+  const reentering = activeLevel !== null && cursor !== null && (!briefed || briefed.levelId !== activeLevel) && !run;
+  useEffect(() => {
+    if (!reentering || reentryTaken.current || continueOnArrival) return;
+    reentryTaken.current = true;
+    continueCourse();
+  }, [reentering, continueOnArrival, continueCourse]);
+
+  // One quiz load at a time. It runs outside `guarded`: a load dropped
+  // because another course step was busy left the quiz loading for ever.
+  const quizInFlight = useRef(false);
   const loadQuiz = useCallback(
-    (at: CourseCursor, level: LevelConfig) =>
-      void guarded(async () => {
+    (at: CourseCursor, level: LevelConfig) => {
+      if (quizInFlight.current) return;
+      quizInFlight.current = true;
+      void (async () => {
         setQuiz({ kind: 'loading' });
         try {
           const ready = at.phase.kind === 'MODULE' ? await markCourseLessonsRead(deps, uid, at) : at;
           if (ready !== at) setCursor(ready);
-          const draw = await openCourseQuiz(deps, uid, ready, level);
+          const draw = await withTimeout(openCourseQuiz(deps, uid, ready, level), QUIZ_LOAD_TIMEOUT_MS);
           quizDrawSeed.current = draw.seed;
+          if (draw.items.length === 0) {
+            // The bank serves no item for any topic still to pass: nothing can
+            // be asked, so the course closes those topics for the quiz and
+            // goes on to the drive. Shown as a load failure before, it held
+            // the drive shut for good (2026-11-18, Level 9).
+            const { cursor: next } = await submitCourseQuiz(deps, uid, ready, [], []);
+            setCursor(next);
+            if (next.phase.kind === 'DRIVE') await planDrive(next, [m.courseDriveNow]);
+            else setQuiz({ kind: 'failed' });
+            return;
+          }
           setQuiz(
-            draw.items.length === 0
-              ? { kind: 'empty' }
-              : { kind: 'quiz', quiz: { moduleId: level.moduleId, items: draw.items, itemsPerSitting: draw.items.length, passingScore: draw.items.length } }
+            {
+                  kind: 'quiz',
+                  // The course passes each topic at 2 of its 3 (passesCourseQuiz);
+                  // the least that can pass the whole sitting is that per topic,
+                  // never every item.
+                  quiz: {
+                    moduleId: level.moduleId,
+                    items: draw.items,
+                    itemsPerSitting: draw.items.length,
+                    passingScore: QUIZ_PASS_CORRECT * new Set(draw.items.map(item => item.competency)).size,
+                  },
+                }
           );
         } catch (failure) {
           // The briefing's quiz step shows the retry.
+          console.error('Failed to open the course quiz:', failure);
           setQuiz({ kind: 'failed' });
-          throw failure;
+          if (failure instanceof CourseConflictError) setCursor(failure.stored);
+        } finally {
+          quizInFlight.current = false;
         }
-      }),
-    [guarded, deps, uid]
+      })();
+    },
+    [deps, uid, planDrive]
   );
 
   const briefedLevel = useMemo(() => {
@@ -290,7 +366,10 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
           : phase.kind === 'FINAL' ? (run.levelId === 12 ? m.courseFinalAgain : m.courseNextFinal)
           : phase.kind === 'REPEAT' ? m.courseNextRepeat(topicsOf(stillOpen(settled.cursor)))
           : m.courseNextStage(phaseLevel(phase) ?? 0);
-        setResultNote(next);
+        // An ended drive's unasked topic is reported with total > 0 and every scenario ungraded.
+        const unasked = new Set(settled.verdicts.filter(v => 'ungraded' in v && (v as { ungraded: number }).ungraded >= v.total).map(v => v.competency));
+        const reasons = repeatReasons(run.cursor, settled.cursor, run.levelId, unasked);
+        setResultNote(reasons.length === 0 ? next : { en: [next.en, ...reasons.map(r => r.en)].join(' ') });
       })
       .catch(async failure => {
         console.error('Failed to save the course drive:', failure);
@@ -322,8 +401,10 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
     topics: current?.drive.composed ? [...new Set(current.drive.composed.items.map(item => item.competency))] : finishedTopics,
     verdicts,
     passed: coursePassed,
+    studyLastLevel: STUDY_LAST_LEVEL,
     playFreeReplay: (levelId: number) => {
-      if (!routing.openAll) return;
+      // Developers and admins replay anything; a team account (never a participant) also the levels outside the study's scope.
+      if (!routing.openAll && (routing.participant || inStudyScope(levelId))) return;
       const level = LEVELS.find(entry => entry.id === levelId) ?? null;
       if (!level || !cursor) return;
       setRun({ levelId, cursor, drive: { levelId, level, composed: null, attemptSeed: Date.now() }, language, attempt: ++attempts.current, free: true });
@@ -345,6 +426,8 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
           driveReady: current !== null,
           quizDone: quizBehind(cursor, activeLevel),
           countedScenarios: current?.drive.composed?.items.length ?? null,
+          quizAttempt: cursor?.phase.kind === 'QUIZ' && cursor.quiz ? { attempt: cursor.quiz.attempt, remaining: cursor.quiz.remaining } : null,
+          topicName: competencyText,
         }
       : null;
 
@@ -373,6 +456,7 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
     course,
     liveReroll: false,
     courseBriefing,
+    courseReentering: reentering,
   };
 
   return <Outlet context={context} />;

@@ -20,9 +20,26 @@ export const saveConsentRecords = (db: Firestore, uid: string, { consent, marker
   return batch.commit();
 };
 
-export const saveBackground = (db: Firestore, uid: string, background: BackgroundDoc) => setDoc(studyDoc(db, uid, 'background'), background);
+/**
+ * A step written once. The rules refuse a second write, so a retry after a
+ * write that reached the server but whose answer was lost (a dropped
+ * connection, a closed tab) would be refused for ever, and the participant
+ * stuck on "could not be saved". When the write fails and the record is
+ * already there, the step is done: the first record stands.
+ */
+const writeOnce = async (db: Firestore, uid: string, id: 'background' | 'device', data: BackgroundDoc | DeviceCheckDoc) => {
+  try {
+    await setDoc(studyDoc(db, uid, id), data);
+  } catch (error) {
+    const stored = await getDoc(studyDoc(db, uid, id)).catch(() => null);
+    if (stored?.exists()) return;
+    throw error;
+  }
+};
 
-export const saveDeviceCheck = (db: Firestore, uid: string, check: DeviceCheckDoc) => setDoc(studyDoc(db, uid, 'device'), check);
+export const saveBackground = (db: Firestore, uid: string, background: BackgroundDoc) => writeOnce(db, uid, 'background', background);
+
+export const saveDeviceCheck = (db: Firestore, uid: string, check: DeviceCheckDoc) => writeOnce(db, uid, 'device', check);
 
 export const openSurveyRecord = (db: Firestore, uid: string, at: number) =>
   setDoc(studyDoc(db, uid, 'survey'), { schemaVersion: 1, openedAt: at, confirmedAt: null } satisfies SurveyDoc);

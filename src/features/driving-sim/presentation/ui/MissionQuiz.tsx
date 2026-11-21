@@ -1,5 +1,8 @@
+import { publicAsset } from '@/shared/lib/publicAsset';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage, useText } from '@/shared/i18n/useText';
+import type { Localized } from '@/shared/lib/localized';
+import { QUIZ_PASS_CORRECT } from '@/domain/learner/stageCompetencies';
 import { playableQuizItem } from '@/features/driving-sim/application/use-cases/playableLevel';
 import { quizMessages as m } from './messages';
 import { ArrowLeft, BookOpen, BrainCircuit, CheckCircle2, AlertCircle, RotateCcw, Timer, X } from 'lucide-react';
@@ -36,6 +39,8 @@ interface MissionQuizProps {
   course?: {
     passes: (answers: Readonly<Record<string, number>>, items: readonly QuizItemDoc[]) => boolean;
     onRetry: () => void;
+    /** A topic's name, for the per-topic result. */
+    topicName: (competency: string) => Localized;
   };
 }
 
@@ -147,6 +152,15 @@ const MissionQuiz = ({ quiz, levelId, onPass, onClose, onFinish, newSeed = nextA
   if (finished) {
     const score = sitting.reduce((acc, { item }) => acc + (answers[item.id] === item.correctIndex ? 1 : 0), 0);
     const passed = course ? course.passes(answers, sitting.map(({ item }) => item)) : score >= passingScore;
+    // The course grades each topic on its own (2 of 3), so the screen says
+    // how each went rather than a single pass mark.
+    const topics = course
+      ? [...new Set(sitting.map(({ item }) => item.competency))].map(competency => {
+          const mine = sitting.filter(({ item }) => item.competency === competency);
+          const correct = mine.filter(({ item }) => answers[item.id] === item.correctIndex).length;
+          return { competency, name: t(course.topicName(competency)), correct, total: mine.length, passed: correct >= QUIZ_PASS_CORRECT };
+        })
+      : [];
 
     return (
       <div className="fixed inset-0 bg-[#0F0F1A] z-[120] overflow-y-auto">
@@ -175,8 +189,17 @@ const MissionQuiz = ({ quiz, levelId, onPass, onClose, onFinish, newSeed = nextA
               {t(passed ? m.cleared : m.failed)}
             </h2>
             <p className="text-muted-foreground font-bold uppercase tracking-widest text-sm">
-              {t(m.score(score, sitting.length, passingScore))}
+              {t(course ? m.courseScore(score, sitting.length) : m.score(score, sitting.length, passingScore))}
             </p>
+            {course && (
+              <ul className="space-y-1 text-sm">
+                {topics.map(topic => (
+                  <li key={topic.competency} className={topic.passed ? 'text-accent' : 'text-destructive'}>
+                    {t(m.courseTopicResult(topic.name, topic.correct, topic.total, topic.passed))}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Answer review, in the order the questions were asked */}
@@ -225,7 +248,9 @@ const MissionQuiz = ({ quiz, levelId, onPass, onClose, onFinish, newSeed = nextA
             ) : (
               <div className="space-y-3">
                 <p className="text-destructive text-xs font-bold uppercase text-center">
-                  {t(course ? m.courseQuizRule : m.scoreAtLeast(passingScore, sitting.length))}
+                  {t(course
+                    ? m.courseRetakeWhy(topics.filter(topic => !topic.passed).map(topic => topic.name).join(', '))
+                    : m.scoreAtLeast(passingScore, sitting.length))}
                 </p>
                 <button
                   onClick={course ? course.onRetry : reset}
@@ -311,7 +336,7 @@ const MissionQuiz = ({ quiz, levelId, onPass, onClose, onFinish, newSeed = nextA
         {/* Question */}
         {current.item.image && (
           <img
-            src={current.item.image}
+            src={publicAsset(current.item.image)}
             alt={t(m.pictureAlt)}
             className="mx-auto max-h-48 w-auto object-contain"
           />

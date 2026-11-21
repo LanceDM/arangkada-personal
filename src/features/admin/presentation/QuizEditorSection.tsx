@@ -5,6 +5,7 @@
  * question bank sheet is imported from CSV. The game reads only what is
  * stored: nothing bundled stands behind it.
  */
+import { publicAsset } from '@/shared/lib/publicAsset';
 import { useMemo, useState, type ReactNode } from 'react';
 import { CheckCircle2, FileUp, ListChecks, Plus, RefreshCw } from 'lucide-react';
 
@@ -73,7 +74,7 @@ const ItemPreview = ({ draft }: { draft: QuizItemDraft }) => (
   <div className="space-y-3 rounded-lg border border-border bg-background/60 p-4">
     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Preview</p>
     {draft.image.startsWith(QUIZ_IMAGE_PREFIX) && (
-      <img src={draft.image} alt="The item's picture" className="mx-auto max-h-32 w-auto object-contain" />
+      <img src={publicAsset(draft.image)} alt="The item's picture" className="mx-auto max-h-32 w-auto object-contain" />
     )}
     <p className="text-base font-semibold text-foreground">{draft.question || 'The question'}</p>
     <ol className="space-y-1.5">

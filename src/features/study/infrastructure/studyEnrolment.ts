@@ -16,7 +16,7 @@
  */
 import { doc, runTransaction, type Firestore } from 'firebase/firestore';
 import { isStudyCohort, participantCode, type StudyCohort } from '@/domain/study/participantCode';
-import { enrolmentRecords, type EnrolmentDoc, type StudyCounterDoc } from '@/domain/study/studyRecords';
+import { enrolmentRecords, inviteUsedUp, type EnrolmentDoc, type StudyCounterDoc, type StudyInviteDoc } from '@/domain/study/studyRecords';
 
 export const readEnrolment = (data: unknown): EnrolmentDoc | null => {
   const value = data as Partial<EnrolmentDoc> | undefined;
@@ -66,8 +66,17 @@ const enrolOnce = (
     const counterRef = doc(firestore, 'study_counters', cohort);
     const existing = await transaction.get(enrolmentRef);
     const counter = await transaction.get(counterRef);
+    const inviteRef = doc(firestore, 'study_invites', invite);
+    const inviteSnap = await transaction.get(inviteRef);
     const already = existing.exists() ? readEnrolment(existing.data()) : null;
     if (already) return already;
+    // A counted invite moves on by one in this write, and the rules refuse
+    // one at its limit. One made before counting (no `uses`) is left as it is.
+    const inviteData = inviteSnap.exists() ? (inviteSnap.data() as Partial<StudyInviteDoc>) : null;
+    const uses = typeof inviteData?.uses === 'number' ? inviteData.uses : null;
+    if (inviteData && inviteUsedUp(inviteData)) {
+      throw Object.assign(new Error('The invite is used up.'), { code: 'permission-denied' });
+    }
 
     const n = counter.exists() ? (counter.data() as StudyCounterDoc).next : 1;
     const code = participantCode(cohort, n);
@@ -75,6 +84,7 @@ const enrolOnce = (
     transaction.set(doc(firestore, 'participants', code), participant);
     transaction.set(enrolmentRef, enrolment);
     transaction.set(counterRef, { next: n + 1 } satisfies StudyCounterDoc);
+    if (uses !== null) transaction.update(inviteRef, { uses: uses + 1 });
     // A participant's profile carries their code as its username, as a pool
     // account's did: the admin report lists accounts by it.
     transaction.set(doc(firestore, 'users', uid), { username: code }, { merge: true });

@@ -324,7 +324,8 @@ describe('a drive that ended early rewards only the topics it asked (team decisi
     expect(ctx.store.courseLog.at(-1)!.decisions.map(d => d.competency)).toEqual([first.competency]);
     expect(settled.cursor.phase).toEqual({ kind: 'REPEAT', level: 1 });
     const unasked = run.composed!.items.map(it => it.competency).find(c => c !== first.competency)!;
-    expect(settled.cursor.stage[unasked]).toMatchObject({ attempts: 0, done: false });
+    // No decision on it, but the ended drive counts as one of its attempts, so crashes cannot repeat the stage for ever.
+    expect(settled.cursor.stage[unasked]).toMatchObject({ attempts: 1, done: false });
   });
 });
 

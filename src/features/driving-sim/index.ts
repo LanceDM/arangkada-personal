@@ -83,6 +83,7 @@ export {
 } from './application/use-cases/competencyCourse';
 export { courseDepsFor, finishCompetencyCourse, finishCourseDrive, loadCompetencyCourseCursor, type CourseAccount } from './application/use-cases/courseSession';
 export type { BriefingCourse } from './presentation/ui/MissionBriefing';
+export { CourseConflictError } from './application/errors';
 export type { QTableId } from './application/ports';
 export type { QuizSittingDoc } from './domain/scenario/quizBank';
 // What the study's device check measures against.

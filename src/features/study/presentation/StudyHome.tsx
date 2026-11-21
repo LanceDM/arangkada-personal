@@ -103,6 +103,10 @@ export const StudyHome = ({ uid, onNext, onSignOut }: { uid: string; onNext: (st
         )
       )}
 
+      {stage === 'final' && !facts.course.finalFailures && (
+        <p className="rounded-xl border border-border bg-muted/40 p-4 text-center text-sm">{text(m.nextFinalExam)}</p>
+      )}
+
       {offer && (
         <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-center">
           <p className="text-sm">{text(offer === 'deadline' ? m.finishAtDeadline : m.finishAfterFinals)}</p>

@@ -34,7 +34,8 @@ export interface PilotAttemptSummary {
 
 /** The course cursor, as far as progress reads it. */
 export interface PilotCursor {
-  state: { kind: string; level?: number };
+  /** `FINISHED` is the course's end path, with why (`final_attempts` or `deadline`). */
+  state: { kind: string; level?: number; reason?: string };
   /** The verdict on the frontier, before the next Continue moves on from it. */
   outcome: 'passed' | 'failed' | null;
   updatedAt: number;
@@ -132,6 +133,9 @@ export const courseProgressOfCursor = (cursor: PilotCursor | null): CourseProgre
       return { started: true, frontierLevel: null, endReason: 'certified' };
     case 'FINAL':
       return { started: true, frontierLevel: FINAL_EXAM_LEVEL, endReason: null };
+    case 'FINISHED':
+      // The end path: the course is over without the certificate.
+      return { started: true, frontierLevel: null, endReason: cursor.state.reason === 'deadline' ? 'finished_at_deadline' : 'finished_after_finals' };
     default: {
       const level = cursor.state.level ?? 0;
       const next = cursor.outcome === 'passed' ? (level === LAST_COURSE_LEVEL ? FINAL_EXAM_LEVEL : level + 1) : level;
@@ -164,6 +168,8 @@ export const placeLabel = (cursor: PilotCursor | null): string => {
       return 'Final Mission';
     case 'CERTIFIED':
       return 'Certified';
+    case 'FINISHED':
+      return cursor.state.reason === 'deadline' ? 'Finished at the deadline' : 'Finished after 3 finals';
     default:
       return cursor.state.kind;
   }

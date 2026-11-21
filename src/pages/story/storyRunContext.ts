@@ -58,6 +58,8 @@ export interface StoryCourse {
   error: Localized | null;
   continueCourse: () => void;
   playFreeReplay: (levelId: number) => void;
+  /** The study's scope (STUDY_LAST_LEVEL) on the per-competency course; absent on the frozen design's runs. */
+  studyLastLevel?: number;
 }
 
 export interface StoryRunContext {
@@ -118,6 +120,12 @@ export interface StoryRunContext {
   liveReroll: boolean;
   /** The per-competency course's quiz and drive readiness in the briefing; null in every other run. */
   courseBriefing?: BriefingCourse | null;
+  /**
+   * The per-competency course has no plan for this route yet (a reload of a
+   * run screen): it is re-entering the course, so the briefing waits rather
+   * than falling back to a quiz outside the course.
+   */
+  courseReentering?: boolean;
 }
 
 export const useStoryRun = () => useOutletContext<StoryRunContext>();

@@ -1,3 +1,4 @@
+import type { Localized } from '@/shared/lib/localized';
 import { useLanguage, useText } from '@/shared/i18n/useText';
 import { playableModule } from '@/features/driving-sim/application/use-cases/playableLevel';
 import {
@@ -57,6 +58,14 @@ export interface BriefingCourse {
   quizDone: boolean;
   /** The graded scenarios the planned drive counts; null until it is planned. */
   countedScenarios: number | null;
+  /**
+   * The course's quiz attempt and the topics it still asks. The course, not
+   * this browser's storage, says whether the quiz is passed: a pass kept on
+   * the device from another account or an earlier sitting showed "Retake" on
+   * a quiz the course had not passed.
+   */
+  quizAttempt: { attempt: number; remaining: readonly string[] } | null;
+  topicName: (competency: string) => Localized;
 }
 
 interface MissionBriefingProps {
@@ -173,13 +182,24 @@ const MissionBriefing = ({ level, weakArea, courseNote, onBack, onStartGame, cou
       ? { detail: t(m.loadingCheckpoint), actionText: t(m.loading), disabled: true, active: false, onClick: openQuiz }
       : gate === 'blocked'
         ? { detail: t(m.quizLoadFailed), actionText: t(m.retry), disabled: false, active: true, onClick: retryQuiz }
-        : {
-            detail: t(m.checkpointItems(quizSize)),
-            actionText: t(quizPassed ? m.retake : m.start),
-            disabled: !canStartQuiz,
-            active: canStartQuiz && !quizPassed,
-            onClick: openQuiz,
-          };
+        : course
+          ? {
+              detail:
+                course.quizAttempt && course.quizAttempt.attempt > 1
+                  ? t(m.courseRetakeDetail(course.quizAttempt.attempt, course.quizAttempt.remaining.map(c => t(course.topicName(c))).join(', ')))
+                  : t(m.courseQuizDetail(quizSize, new Set(levelQuiz?.items.map(item => item.competency) ?? []).size)),
+              actionText: t(course.quizAttempt && course.quizAttempt.attempt > 1 ? m.retake : m.start),
+              disabled: !canStartQuiz,
+              active: canStartQuiz,
+              onClick: openQuiz,
+            }
+          : {
+              detail: t(m.checkpointItems(quizSize)),
+              actionText: t(quizPassed ? m.retake : m.start),
+              disabled: !canStartQuiz,
+              active: canStartQuiz && !quizPassed,
+              onClick: openQuiz,
+            };
 
   const allSteps = [
     {
@@ -195,7 +215,7 @@ const MissionBriefing = ({ level, weakArea, courseNote, onBack, onStartGame, cou
     {
       title: t(m.shortQuiz),
       ...quizStep,
-      done: (quizPassed && gate === 'required') || (course?.quizDone ?? false),
+      done: course ? course.quizDone : quizPassed && gate === 'required',
       icon: BrainCircuit,
     },
     {
@@ -467,7 +487,7 @@ const MissionBriefing = ({ level, weakArea, courseNote, onBack, onStartGame, cou
           onPass={markQuizPassed}
           onClose={closeQuiz}
           onFinish={handleQuizFinish}
-          course={course ? { passes: course.passes, onRetry: () => { closeQuiz(); course.onQuizRetry(); } } : undefined}
+          course={course ? { passes: course.passes, topicName: course.topicName, onRetry: () => { closeQuiz(); course.onQuizRetry(); } } : undefined}
         />
       )}
     </div>

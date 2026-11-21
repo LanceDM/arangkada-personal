@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STUDY_STAGES } from '@/domain/study/studyStage';
 import { surveyConfigured, surveyLink } from './studyConfig';
-import { nextStepOf, studyAccountMayVisit } from './studyRoutes';
+import { nextStepOf, STAGE_LABELS, studyAccountMayVisit } from './studyRoutes';
 
 describe("a participant's paths", () => {
   it('always include the study pages, Settings and the auth links', () => {
@@ -24,6 +24,15 @@ describe("a participant's paths", () => {
     for (const stage of ['consent', 'device', 'pre-test', 'post-test', 'done', 'withdrawn'] as const) {
       expect(studyAccountMayVisit(stage, '/play/story')).toBe(false);
     }
+  });
+
+  it("keep Levels 7-11 out at every stage, outside the study's scope (STUDY_LAST_LEVEL 6)", () => {
+    for (const stage of ['tutorial', 'levels', 'final'] as const) {
+      expect(studyAccountMayVisit(stage, '/play/story/6/briefing')).toBe(true);
+      expect(studyAccountMayVisit(stage, '/play/story/12/drive')).toBe(true);
+      for (const level of [7, 8, 9, 10, 11]) expect(studyAccountMayVisit(stage, `/play/story/${level}/briefing`)).toBe(false);
+    }
+    expect(STAGE_LABELS.levels.en).toBe('Levels 1–6');
   });
 
   it('never include the Mock Exam, the Daily Challenge, the lesson reader, the mode menu or the admin area', () => {

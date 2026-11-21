@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CERTIFIED_STATE, driveState, FINAL_STATE } from '@/domain/routing/routingTypes';
 import { courseProgressOf, type RoutingCursor } from '@/features/driving-sim';
-import { courseProgressOfCursor, formatAgo, NO_PROFILE, NO_STEPS, pilotRow, pilotRows, type PilotAccountProgress } from './pilotProgress';
+import { courseProgressOfCursor, formatAgo, placeLabel, stageOf, NO_PROFILE, NO_STEPS, pilotRow, pilotRows, type PilotAccountProgress } from './pilotProgress';
 
 const MIN = 60_000;
 const T0 = 1_760_000_000_000;
@@ -55,6 +55,15 @@ describe('an enrolled participant on the Participants page', () => {
       expect(courseProgressOfCursor({ state, outcome, updatedAt: T0 }), JSON.stringify(state) + outcome).toEqual(courseProgressOf(cursor(state, outcome)));
     }
     expect(courseProgressOfCursor(null)).toEqual({ started: false, frontierLevel: 0, endReason: null });
+  });
+
+  it("reads the per-competency course's end path as ended, never as the tutorial", () => {
+    const finished = (reason: string) => ({ state: { kind: 'FINISHED', reason }, outcome: null, updatedAt: T0 });
+    expect(courseProgressOfCursor(finished('final_attempts'))).toEqual({ started: true, frontierLevel: null, endReason: 'finished_after_finals' });
+    expect(courseProgressOfCursor(finished('deadline'))).toEqual({ started: true, frontierLevel: null, endReason: 'finished_at_deadline' });
+    const account = { withdrawnAt: null, cursor: finished('deadline'), steps: { ...NO_STEPS, consentedAt: T0, backgroundAt: T0, deviceCheckedAt: T0, preTest: 'finished' as const } };
+    expect(stageOf(account)).toBe('post-test');
+    expect(placeLabel(finished('deadline'))).toBe('Finished at the deadline');
   });
 
   it('is at the next level once its frontier is passed, since Continue makes the move', () => {

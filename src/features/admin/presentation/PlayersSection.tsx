@@ -7,7 +7,7 @@
  *
  * Not ported, because they write or rest on what this repository does not
  * keep: the pilot mark and the BKT value set (his BKT calibration, which the
- * ledger rules out), the progress reset (an admin write), and the history of
+ * team ruled out), the progress reset (an admin write), and the history of
  * sign-ins, sign-outs and page views (his `users/{uid}/events` stream, which
  * nothing here writes). Nothing on this page writes, and it shows no score.
  */

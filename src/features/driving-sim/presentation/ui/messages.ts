@@ -8,6 +8,13 @@ import type { Localized } from '@/shared/lib/localized';
 export const quizMessages = {
   courseQuizRule: { en: 'Get at least 2 of the 3 questions right for each topic. A topic you pass is not asked again.' },
   courseNextAttempt: { en: 'Next attempt' },
+  courseScore: (score: number, size: number): Localized => ({ en: `Score: ${score} / ${size}. You pass each topic with 2 of its 3 right.` }),
+  courseTopicResult: (topic: string, correct: number, total: number, passed: boolean): Localized => ({
+    en: `${topic}: ${correct} of ${total} right, ${passed ? 'passed' : 'not passed yet'}`,
+  }),
+  courseRetakeWhy: (topics: string): Localized => ({
+    en: `You need 2 of 3 right in every topic. Not passed yet: ${topics}. The next attempt asks only these topics, with new questions.`,
+  }),
   timesUp: { en: "Time's up: unanswered questions count as wrong" },
   cleared: { en: 'Checkpoint Cleared!' },
   failed: { en: 'Checkpoint Failed' },
@@ -108,6 +115,12 @@ export const briefingMessages = {
   retry: { en: 'Retry' },
   checkpointItems: (size: number): Localized => ({ en: `${size} checkpoint items` }),
   retake: { en: 'Retake' },
+  courseRetakeDetail: (attempt: number, topics: string): Localized => ({
+    en: `Attempt ${attempt} of 3. Still to pass, 2 of 3 right in each: ${topics}`,
+  }),
+  courseQuizDetail: (size: number, topics: number): Localized => ({
+    en: `${size} questions, 3 for each of ${topics} topic${topics === 1 ? '' : 's'}. Pass each topic with 2 of its 3 right.`,
+  }),
   start: { en: 'Start' },
   learningModule: { en: 'Learning Module' },
   studyNotes: (count: number): Localized => ({ en: `${count} study notes` }),

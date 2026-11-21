@@ -9,7 +9,7 @@
 import { EVIDENCE_BKT_MODEL } from '@/domain/learner/mastery/evidenceBKT';
 import { MASTERY_CUTOFFS, MIN_DRIVE_EVIDENCE_FOR_BENCHMARKING } from '@/domain/competencyRouting/mastery';
 import { DEFAULT_REWARD, DEFAULT_WARM_UP, GAMMA } from '@/domain/competencyRouting/qLearning';
-import { COMPETENCY_ATTEMPT_CAP } from '@/domain/competencyRouting/course';
+import { COMPETENCY_ATTEMPT_CAP, STUDY_LAST_LEVEL } from '@/domain/competencyRouting/course';
 import {
   DRIVE_ITEMS_PER_COMPETENCY,
   DRIVE_PASS_CORRECT,
@@ -20,7 +20,7 @@ import {
 } from '@/domain/learner/stageCompetencies';
 
 /** Bump when any value below changes: `<date><letter>`. */
-export const RUN_CONFIG_VERSION = '2026-11-17c';
+export const RUN_CONFIG_VERSION = '2026-11-20b';
 
 export const RUN_CONFIG = {
   bktModel: EVIDENCE_BKT_MODEL,
@@ -44,6 +44,8 @@ export const RUN_CONFIG = {
     endedDriveMeasuresAskedOnly: true,
   },
   stageCompetencies: STAGE_COMPETENCIES,
+  // The study's scope: Levels 1 to this one, then the final exam (a team decision, pending the adviser).
+  studyLastLevel: STUDY_LAST_LEVEL,
   irt: { model: 'rasch', scope: 'pre-test and post-test only, off gameplay' },
   // What each record keeps so every result can be recomputed later from it alone.
   recorded: { courseDriveSeedAndComposition: true, courseQuizShownOrder: true },

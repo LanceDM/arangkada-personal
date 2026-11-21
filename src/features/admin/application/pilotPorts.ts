@@ -22,6 +22,10 @@ export interface InviteEntry {
   open: boolean;
   createdAt: number;
   closedAt: number | null;
+  /** The limit on joins, or null for none. */
+  maxUses: number | null;
+  /** Joins so far, or null for an invite made before joins were counted. */
+  uses: number | null;
 }
 
 /** The study's invites: followed live, created open, closed once. */
@@ -34,7 +38,7 @@ export interface StudyDeadlineRepository {
 export interface StudyInvitesRepository {
   watch(onChange: (invites: InviteEntry[]) => void, onError: (message: string) => void): () => void;
   /** Creates an open invite for the cohort under a fresh random code, and returns the code. */
-  create(cohort: StudyCohort): Promise<string>;
+  create(cohort: StudyCohort, maxUses?: number | null): Promise<string>;
   close(code: string): Promise<void>;
 }
 

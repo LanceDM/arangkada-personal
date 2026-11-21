@@ -8,7 +8,7 @@ export interface StudyInvites {
   invites: InviteEntry[];
   loading: boolean;
   error: string | null;
-  create: (cohort: StudyCohort) => Promise<string>;
+  create: (cohort: StudyCohort, maxUses?: number | null) => Promise<string>;
   close: (code: string) => Promise<void>;
 }
 
@@ -30,7 +30,7 @@ export const useStudyInvites = (enabled: boolean): StudyInvites => {
     );
   }, [enabled]);
 
-  const create = useCallback((cohort: StudyCohort) => adminDeps().invites.create(cohort), []);
+  const create = useCallback((cohort: StudyCohort, maxUses?: number | null) => adminDeps().invites.create(cohort, maxUses), []);
   const close = useCallback((code: string) => adminDeps().invites.close(code), []);
 
   return { invites: invites ?? [], loading: enabled && invites === null && error === null, error, create, close };

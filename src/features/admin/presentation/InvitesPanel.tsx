@@ -30,6 +30,14 @@ export const InvitesPanel = ({ invites }: { invites: StudyInvites }) => {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // Per cohort, the limit typed for its next invite: blank is no limit.
+  const [limits, setLimits] = useState<Partial<Record<StudyCohort, string>>>({});
+  const limitOf = (cohort: StudyCohort): number | null | 'bad' => {
+    const typed = (limits[cohort] ?? '').trim();
+    if (typed === '') return null;
+    const n = Number(typed);
+    return Number.isInteger(n) && n >= 1 && n <= 9999 ? n : 'bad';
+  };
 
   const run = async (key: string, work: () => Promise<unknown>) => {
     setBusy(key);
@@ -56,7 +64,7 @@ export const InvitesPanel = ({ invites }: { invites: StudyInvites }) => {
   return (
     <Panel
       title="Invites"
-      description="A participant joins at /study/join with an open invite, and is given that cohort's next code. Close an invite when its cohort is full: a closed one lets nobody join."
+      description="A participant joins at /study/join with an open invite, and is given that cohort's next code. An invite with no limit lets anyone holding it join, as many times as it is used; set Uses (1 for single-use) to cap it. Close an invite when its cohort is full: a closed one lets nobody join."
       bodyClassName="space-y-4"
     >
       {invites.error && <Notice tone="error">Could not read the invites: {invites.error}</Notice>}
@@ -70,10 +78,34 @@ export const InvitesPanel = ({ invites }: { invites: StudyInvites }) => {
                 <span className="font-semibold">{COHORT_LABEL[cohort]}</span>{' '}
                 <span className="text-xs text-muted-foreground">{COHORT_NOTE[cohort]}</span>
               </p>
-              <Button size="sm" variant="outline" disabled={busy !== null || invites.loading} onClick={() => void run(`new:${cohort}`, () => invites.create(cohort))}>
-                <Plus className="h-4 w-4" />
-                {busy === `new:${cohort}` ? 'Creating…' : 'New invite'}
-              </Button>
+              <span className="flex items-center gap-2">
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  Uses
+                  <input
+                    type="number"
+                    min={1}
+                    max={9999}
+                    inputMode="numeric"
+                    placeholder="no limit"
+                    aria-label={`Limit on joins for a new ${COHORT_LABEL[cohort].toLowerCase()} invite (blank for no limit, 1 for single-use)`}
+                    className="h-8 w-24 rounded-md border border-border bg-background px-2 text-sm"
+                    value={limits[cohort] ?? ''}
+                    onChange={event => setLimits(current => ({ ...current, [cohort]: event.target.value }))}
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy !== null || invites.loading || limitOf(cohort) === 'bad'}
+                  onClick={() => {
+                    const limit = limitOf(cohort);
+                    if (limit !== 'bad') void run(`new:${cohort}`, () => invites.create(cohort, limit));
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  {busy === `new:${cohort}` ? 'Creating…' : 'New invite'}
+                </Button>
+              </span>
             </div>
             {own.length === 0 ? (
               <p className="text-xs text-muted-foreground">No {COHORT_LABEL[cohort].toLowerCase()} invite yet.</p>
@@ -85,6 +117,10 @@ export const InvitesPanel = ({ invites }: { invites: StudyInvites }) => {
                     <Badge variant="outline" className={invite.open ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'text-muted-foreground'}>
                       {invite.open ? 'Open' : 'Closed'}
                     </Badge>
+                    <span className="text-xs" title={invite.uses === null ? 'Made before joins were counted: count its participants on this page.' : undefined}>
+                      {invite.uses === null ? 'uses not counted' : `${invite.uses}${invite.maxUses === null ? '' : ` of ${invite.maxUses}`} joined`}
+                      {invite.maxUses === null ? ' · no limit' : invite.maxUses === 1 ? ' · single-use' : ''}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       created {new Date(invite.createdAt).toLocaleDateString()}
                       {invite.closedAt !== null && `, closed ${new Date(invite.closedAt).toLocaleDateString()}`}

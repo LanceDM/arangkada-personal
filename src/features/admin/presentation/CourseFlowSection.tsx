@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { getCompetencyLabel } from '@/domain/learner/profile';
 import { RUN_CONFIG, RUN_CONFIG_VERSION } from '@/domain/study/runConfig';
+import { STUDY_LAST_LEVEL } from '@/domain/competencyRouting/course';
 import { MASTERY_CUTOFFS } from '@/domain/competencyRouting/mastery';
 import { ADDED_DECISIONS_PER_ACTION, COMPETENCY_ATTEMPT_CAP } from '@/domain/competencyRouting/course';
 import type { CourseRecordsState } from '@/features/admin/application/useCourseRecords';
@@ -33,7 +34,7 @@ const COURSE_TRANSITIONS: ReadonlyArray<{ from: string; when: string; to: string
   { from: '— a competency', when: `practice (always legal; adds ${ADDED_DECISIONS_PER_ACTION.practice} graded decisions)`, to: 'REPEAT(L): its scenarios again, new variants' },
   { from: '— a competency', when: `review (legal after a fail; adds ${ADDED_DECISIONS_PER_ACTION.review})`, to: 'its module section, then REPEAT(L) with its scenarios' },
   { from: '— a competency', when: `${COMPETENCY_ATTEMPT_CAP} attempts without none`, to: 'done, flagged unless none was legal then (cap)' },
-  { from: 'DRIVE(L) / REPEAT(L)', when: 'Every competency done', to: 'MODULE(L+1), or FINAL after Level 11' },
+  { from: 'DRIVE(L) / REPEAT(L)', when: 'Every competency done', to: `MODULE(L+1), or FINAL after Level ${STUDY_LAST_LEVEL}, the study's scope (STUDY_LAST_LEVEL; a team decision, pending the adviser)` },
   { from: 'DRIVE(L) / REPEAT(L)', when: 'Otherwise', to: 'REPEAT(L): only the competencies not done' },
   { from: 'FINAL', when: 'Passed / failed', to: 'CERTIFIED / FINAL' },
 ];

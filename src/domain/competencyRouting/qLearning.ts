@@ -18,7 +18,7 @@
  *   competency's next measurement after the level. Observed data only.
  *
  * Choosing, learning and the reward are the team's decisions of 2026-11-15,
- * pending the adviser (algorithm ledger §2.3a, Option 2, Q6, Q7).
+ * pending the adviser.
  *
  * Rules decide what is legal and when the learner advances; the table chooses
  * among the legal actions.
@@ -86,7 +86,7 @@ const cell = (table: QTable, state: QState, action: CompetencyAction): QCell =>
 /**
  * Warm-up settings. The default is explore-then-commit with a floor: two tries per
  * legal action, then 0.9 / 0.1 (Commit I and Explore II are off). The team's
- * decision, 2026-11-15, pending the adviser (algorithm ledger §2.3a, Q7).
+ * decision, 2026-11-15, pending the adviser.
  */
 export interface WarmUp {
   /** Explore I: visits per legal action. */
@@ -295,8 +295,8 @@ export const warmUpFinished = (table: QTable, state: QState, warmUp: WarmUp = DE
 
 /**
  * gamma = 1: each competency at each level is one episode of at most 3
- * decisions, and its value is its later outcome minus its cost (algorithm
- * ledger §2.3a, Option 2; the team's decision, pending the adviser).
+ * decisions, and its value is its later outcome minus its cost (the
+ * Option 2; the team's decision, pending the adviser).
  */
 export const GAMMA = 1;
 
@@ -348,7 +348,7 @@ export interface Measurement {
 }
 
 /**
- * Option 2 (algorithm ledger §2.3a): an episode is one competency at one level.
+ * Option 2: an episode is one competency at one level.
  *
  * - `step`: a practice or review followed by another decision in the same
  *   level earns only its cost, r = -psi * H.

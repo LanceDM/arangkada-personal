@@ -59,8 +59,8 @@ const sessions = (over: Partial<PilotSessions> = {}): PilotSessions => ({
 
 const invites = (over: Partial<StudyInvites> = {}): StudyInvites => ({
   invites: [
-    { code: '7K3Q9X2MT4', cohort: 'study', open: true, createdAt: NOW - 100 * MIN, closedAt: null },
-    { code: 'ABCDE12345', cohort: 'study', open: false, createdAt: NOW - 900 * MIN, closedAt: NOW - 200 * MIN },
+    { code: '7K3Q9X2MT4', cohort: 'study', open: true, createdAt: NOW - 100 * MIN, closedAt: null, maxUses: null, uses: null },
+    { code: 'ABCDE12345', cohort: 'study', open: false, createdAt: NOW - 900 * MIN, closedAt: NOW - 200 * MIN, maxUses: 1, uses: 1 },
   ],
   loading: false,
   error: null,
@@ -91,7 +91,7 @@ describe('PilotDashboard', () => {
     expect(view.textContent).toContain('Nobody has joined with a test invite yet.');
 
     const first = rowOf(view, 'P-0001');
-    expect(first.textContent).toContain('Levels 1–11');
+    expect(first.textContent).toContain('Levels 1–6');
     expect(first.textContent).toContain('Level 3');
     expect(first.textContent).toContain('2 min ago');
     expect(first.textContent).toContain('None');
@@ -141,7 +141,7 @@ describe('PilotDashboard', () => {
     expect(view.querySelectorAll('li button')).toHaveLength(2);
 
     await act(async () => button(view, 'New invite')!.click());
-    expect(value.create).toHaveBeenCalledWith('study');
+    expect(value.create).toHaveBeenCalledWith('study', null);
 
     act(() => button(view, 'Close')!.click());
     expect(value.close).not.toHaveBeenCalled();

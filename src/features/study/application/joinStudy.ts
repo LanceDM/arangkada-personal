@@ -8,7 +8,7 @@
  * again (`enrolWithInvite`).
  */
 import { normalizeInviteCode } from '@/domain/study/participantCode';
-import type { EnrolmentDoc, StudyInviteDoc } from '@/domain/study/studyRecords';
+import { inviteUsedUp, type EnrolmentDoc, type StudyInviteDoc } from '@/domain/study/studyRecords';
 import type { Localized } from '@/shared/lib/localized';
 import { studyDeps } from './dependencies';
 
@@ -25,6 +25,7 @@ export const INVITE_MESSAGES = {
   malformed: { en: 'An invite code is 10 letters and digits, like 7K3Q9-X2MT4.', fil: 'Ang invite code ay 10 titik at numero, gaya ng 7K3Q9-X2MT4.' },
   unknown: { en: 'That invite code is not recognised. Check it with the team.', fil: 'Hindi kilala ang invite code na iyan. Tingnan ulit kasama ang team.' },
   closed: { en: 'That invite is closed. Ask the team for help.', fil: 'Sarado na ang invite na iyan. Humingi ng tulong sa team.' },
+  usedUp: { en: 'That invite has been used as many times as it allows. Ask the team for a new one.' },
   unread: { en: 'The invite could not be checked. Check your connection and try again.', fil: 'Hindi masuri ang invite. Tingnan ang koneksyon at subukan ulit.' },
   enrolFailed: { en: 'Your account is made, but joining the study did not finish. Try again.', fil: 'Nagawa na ang iyong account, pero hindi natapos ang pagsali. Subukan ulit.' },
 } satisfies Record<string, Localized>;
@@ -47,6 +48,7 @@ const openInvite = async (typed: string): Promise<{ code: string; invite: StudyI
   }
   if (!invite) throw new StudyJoinError(INVITE_MESSAGES.unknown);
   if (!invite.open) throw new StudyJoinError(INVITE_MESSAGES.closed);
+  if (inviteUsedUp(invite)) throw new StudyJoinError(INVITE_MESSAGES.usedUp);
   return { code, invite };
 };
 

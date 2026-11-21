@@ -7,6 +7,7 @@
  * study accounts and keep everything.
  */
 import type { StudyStage } from '@/domain/study/studyStage';
+import { STUDY_LAST_LEVEL, inStudyScope } from '@/domain/competencyRouting/course';
 
 export const STUDY_HOME = '/study';
 
@@ -17,7 +18,8 @@ export const STAGE_LABELS: Record<Exclude<StudyStage, 'withdrawn'>, { en: string
   device: { en: 'Device check', fil: 'Pagsuri ng device' },
   'pre-test': { en: 'Pre-test', fil: 'Pre-test' },
   tutorial: { en: 'Tutorial', fil: 'Tutorial' },
-  levels: { en: 'Levels 1–11', fil: 'Mga Level 1–11' },
+  // The study's scope (STUDY_LAST_LEVEL): only the number changes in the team's text.
+  levels: { en: `Levels 1–${STUDY_LAST_LEVEL}`, fil: `Mga Level 1–${STUDY_LAST_LEVEL}` },
   final: { en: 'Final Mission', fil: 'Huling misyon' },
   'post-test': { en: 'Post-test', fil: 'Post-test' },
   survey: { en: 'Survey', fil: 'Survey' },
@@ -73,6 +75,11 @@ export const studyAccountMayVisit = (stage: StudyStage | null, path: string): bo
   if (stage === null || stage === 'withdrawn') return false;
   if (under(path, '/play/pre-test')) return stage === 'pre-test';
   if (under(path, '/play/post-test')) return stage === 'post-test';
-  if (under(path, '/play/story')) return stage === 'tutorial' || stage === 'levels' || stage === 'final';
+  if (under(path, '/play/story')) {
+    // A level outside the study's scope (STUDY_LAST_LEVEL) is never a participant's, at any stage.
+    const level = /^\/play\/story\/(\d+)(\/|$)/.exec(path);
+    if (level && !inStudyScope(Number(level[1]))) return false;
+    return stage === 'tutorial' || stage === 'levels' || stage === 'final';
+  }
   return false;
 };

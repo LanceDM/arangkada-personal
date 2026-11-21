@@ -146,6 +146,8 @@ export interface CourseLogEntry {
   teachesTable?: false;
   /** On a `finish` entry: the decisions still waiting for a reward, left unrewarded as at certification. */
   unrewarded?: string[];
+  /** STUDY_LAST_LEVEL in force: the study's scope this entry was played under. Absent before 2026-11-20 (Levels 1-11). */
+  studyLastLevel?: number;
   timestamp: number;
 }
 

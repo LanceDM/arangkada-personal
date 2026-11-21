@@ -783,6 +783,7 @@ service cloud.firestore {
         && data.invite is string && exists(invite)
         && get(invite).data.open == true
         && get(invite).data.cohort == data.cohort
+        && invitePermits(invite)
         && n is int && n >= 1 && n <= 9999
         && data.code == code
         && code == participantCodeOf(data.cohort, n)
@@ -874,13 +875,27 @@ service cloud.firestore {
         && data.confirmedAt == null;
     }
 
+    // `maxUses` and `uses` are optional, so an invite made before limits
+    // stays valid: it has no limit and is not counted.
     function isStudyInvite(data) {
-      return data.keys().hasOnly(['schemaVersion', 'cohort', 'open', 'createdAt', 'closedAt'])
+      return data.keys().hasOnly(['schemaVersion', 'cohort', 'open', 'createdAt', 'closedAt', 'maxUses', 'uses'])
         && data.keys().hasAll(['schemaVersion', 'cohort', 'open', 'createdAt', 'closedAt'])
         && data.schemaVersion == 1
         && isCohort(data.cohort)
         && data.open is bool
-        && data.createdAt is number;
+        && data.createdAt is number
+        && (data.get('maxUses', null) == null || (data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 9999))
+        && (!('uses' in data.keys()) || data.uses == 0);
+    }
+
+    // A counted invite (one with `uses`) moves on by exactly one in the
+    // enrolment that names it, and only while under its limit. One made
+    // before counting is left alone.
+    function invitePermits(invite) {
+      let before = get(invite).data;
+      return !('uses' in before.keys())
+        || (getAfter(invite).data.uses == before.uses + 1
+          && (before.get('maxUses', null) == null || before.uses < before.maxUses));
     }
 
     // ── users/{uid} ────────────────────────────────────────
@@ -1226,11 +1241,19 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin() && isStudyInvite(request.resource.data) && request.resource.data.open == true
         && request.resource.data.closedAt == null;
-      allow update: if isAdmin()
+      allow update: if (isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open', 'closedAt'])
         && resource.data.open == true
         && request.resource.data.open == false
-        && request.resource.data.closedAt is number;
+        && request.resource.data.closedAt is number)
+        // Its count, by one, in the write that enrols the account with it.
+        || (isStudyAccount()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uses'])
+          && 'uses' in resource.data.keys()
+          && request.resource.data.uses == resource.data.uses + 1
+          && !exists(enrolmentPath(request.auth.uid))
+          && existsAfter(enrolmentPath(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/participants/$(getAfter(enrolmentPath(request.auth.uid)).data.code)).data.invite == invite);
       allow delete: if false;
     }
 

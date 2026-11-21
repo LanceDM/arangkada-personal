@@ -50,6 +50,8 @@ export const studyMessages = {
   yourParticipantCode: { en: 'Your participant code', fil: 'Ang iyong participant code' },
   youHaveWithdrawnFrom: { en: 'You have withdrawn from the study. Thank you for your time.', fil: 'Umatras ka na sa pag-aaral. Salamat sa iyong oras.' },
   nextStep: { en: 'NEXT STEP' },
+  // After the study's last level (English only until the team writes the Filipino).
+  nextFinalExam: { en: 'You have finished the levels of the study. Next: the final exam.' },
   // The end path (English only until the team writes the Filipino).
   finishTheStudy: { en: 'Finish the study' },
   finishAfterFinals: { en: 'You have taken the final exam three times. You can try the final again with Next step, or finish the study now. The post-test and the survey come next.' },

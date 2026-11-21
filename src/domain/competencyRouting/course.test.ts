@@ -66,6 +66,39 @@ describe('a competency the road can host no scenario for', () => {
   });
 });
 
+describe('a quiz topic the bank has no item for', () => {
+  it('is closed for the quiz, so a pass of the rest opens the drive instead of a retake that can never be drawn', () => {
+    const cursor = atLevel1Quiz();
+    const [asked, missing] = cursor.quiz!.remaining;
+    const next = quizSubmitted(cursor, answers(asked, 3), [missing]);
+    expect(next.phase).toEqual({ kind: 'DRIVE', level: 1 });
+    expect(next.quiz!.passed).not.toContain(missing);
+    // Nothing askable at all: an empty sitting moves on the same way.
+    expect(quizSubmitted(cursor, [], cursor.quiz!.remaining).phase).toEqual({ kind: 'DRIVE', level: 1 });
+  });
+});
+
+describe('a drive that ends before a topic is asked', () => {
+  it("counts it as one of that topic's attempts, so crashes cannot repeat a stage for ever", () => {
+    let cursor = quizSubmitted(atLevel1Quiz(), [...answers('driver_legality', 3), ...answers('document_awareness', 3)]);
+    // driver_legality passes and is done; document_awareness is never reached.
+    for (let drive = 1; drive <= 3; drive++) {
+      expect(cursor.phase.kind === 'DRIVE' || cursor.phase.kind === 'REPEAT').toBe(true);
+      const outcome = driveCompleted(cursor, {
+        measurements: drive === 1 ? [measured('driver_legality', 3, 0.99)] : [],
+        scenarioIds: [], table: emptyQTable(), rng: () => 0.01, now: drive,
+        unasked: ['document_awareness'],
+      });
+      expect(outcome.decisions.some(d => d.competency === 'document_awareness')).toBe(false);
+      cursor = outcome.cursor;
+      if (drive < 3) expect(cursor.stage.document_awareness).toMatchObject({ attempts: drive, done: false });
+    }
+    // The third ended drive reaches the cap: the stage ends, the topic flagged.
+    expect(cursor.phase).toEqual({ kind: 'MODULE', level: 2 });
+    expect(cursor.flagged).toContainEqual({ levelId: 1, competency: 'document_awareness' });
+  });
+});
+
 describe('the per-competency routing FSM', () => {
   it('runs the tutorial with no quiz and no decisions', () => {
     let cursor = lessonsRead(startingCourse());
@@ -252,13 +285,13 @@ describe('the per-competency routing FSM', () => {
     expect(applyQOperations(emptyQTable(), outcome.operations)).toEqual(outcome.table);
   });
 
-  it('reaches the final exam after Level 11, once every competency is done', () => {
+  it('reaches the final exam after Level 11 under the whole-course scope, once every competency is done', () => {
     let cursor: CourseCursor = { ...startingCourse(), phase: { kind: 'DRIVE', level: 11 }, stage: {} };
     let table = emptyQTable();
     for (let drive = 0; drive < 5 && cursor.phase.kind !== 'FINAL'; drive++) {
       const competencies = drive === 0 ? [...STAGE_COMPETENCIES[11]] : driveCompetencies(cursor);
       const outcome = driveCompleted(cursor, {
-        measurements: competencies.map(c => measured(c, 3, 0.9)), scenarioIds: [], table, rng: () => 0.01, now: drive,
+        measurements: competencies.map(c => measured(c, 3, 0.9)), scenarioIds: [], table, rng: () => 0.01, now: drive, lastLevel: 11,
       });
       cursor = outcome.cursor;
       table = outcome.table;
