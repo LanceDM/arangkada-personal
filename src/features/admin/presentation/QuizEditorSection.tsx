@@ -150,7 +150,7 @@ const FilipinoFields = ({ draft, set }: { draft: QuizItemDraft; set: (change: Pa
         {signature('translatedBy', 'Translated by (initials)')}
         {signature('reviewedBy', 'Reviewed by (initials)')}
         {signature('reviewedOn', 'Reviewed on (YYYY-MM-DD)')}
-        {signature('guide', `Guide (${STYLE_GUIDE_VERSION})`)}
+        {signature('guide', `Filipino style guide (${STYLE_GUIDE_VERSION})`)}
       </div>
     </fieldset>
   );
@@ -279,7 +279,7 @@ const ItemForm = ({
                 ))}
               </select>
             </Field>
-            <Field label="Use" hint="Test: an item of the 55-item pre-test and post-test. The game never shows it.">
+            <Field label="Use" hint="Test: an item of the 60-item pre-test and post-test. The game never shows it.">
               <select
                 aria-label="Use"
                 value={draft.use}
@@ -595,7 +595,7 @@ export const QuizEditorSection = ({ uid }: { uid: string | null }) => {
   const rules = (
     <Notice>
       Edits stop once the first participant starts, so every sitting in the study is played on the same items.
-      Never enter an item of the 55-item pre-test and post-test as a quiz item: mark it Test, and the game never shows it.
+      Never enter an item of the 60-item pre-test and post-test as a quiz item: mark it Test, and the game never shows it.
     </Notice>
   );
 

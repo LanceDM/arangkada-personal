@@ -1,14 +1,18 @@
 /**
- * One sitting of the mock exam: where the questions came from, what has been
+ * One sitting of the mock exam: the bank it draws from, what has been
  * answered, how long is left, and what the finished paper is worth.
  *
- * The exam is deliberately not adaptive — items are shuffled uniformly and the
- * finished paper is worth its raw score.
+ * The exam is deliberately not adaptive — each sitting is a uniform shuffle of
+ * the quiz bank cut to 60 items, and the finished paper is worth its raw score.
+ * Like the LTO's exam it moves forward only: an item once left is not shown
+ * again.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth';
-import { EXAM_QUESTIONS, type ExamQuestion } from '../domain/questionBank';
+import type { ExamQuestion } from '../domain/questionBank';
 import {
+  drawSitting,
+  EXAM_LENGTH,
   EXAM_TIME_SECONDS,
   getWeakAreas,
   passingScoreFor,
@@ -16,18 +20,21 @@ import {
   wrongQuestionIds,
   type WeakArea,
 } from '../domain/grading';
-import { fisherYatesShuffle } from '../domain/shuffle';
 import { mockExamDeps } from './dependencies';
 
 export type ExamPhase = 'intro' | 'exam' | 'results';
-/** Where this sitting's items came from — shown on the intro card. */
-export type QuestionBankStatus = 'loading' | 'firebase' | 'fallback';
+/**
+ * The bank's state, shown on the intro card. `short` read but holds fewer than
+ * 60 items; `error` could not be read. Neither opens a sitting.
+ */
+export type QuestionBankStatus = 'loading' | 'ready' | 'short' | 'error';
 
 export interface MockExamState {
   phase: ExamPhase;
   questions: ExamQuestion[];
   bankSize: number;
   bankStatus: QuestionBankStatus;
+  sittingSize: number;
   answers: (number | null)[];
   currentIndex: number;
   timeLeft: number;
@@ -35,53 +42,44 @@ export interface MockExamState {
   passed: boolean;
   requiredScore: number;
   weakAreas: WeakArea[];
-  goTo: (index: number) => void;
+  /** Moves to the next item. There is no way back. */
+  next: () => void;
   answer: (choiceIndex: number) => void;
   start: () => void;
   submit: () => void;
   restart: () => void;
+  retryBank: () => void;
 }
 
 export const useMockExam = (): MockExamState => {
   const { user, isLoggedIn } = useAuthSession();
   const [phase, setPhase] = useState<ExamPhase>('intro');
-  const [bank, setBank] = useState<ExamQuestion[]>(EXAM_QUESTIONS);
+  const [bank, setBank] = useState<ExamQuestion[]>([]);
   const [bankStatus, setBankStatus] = useState<QuestionBankStatus>('loading');
-  const [questions, setQuestions] = useState(() => fisherYatesShuffle(EXAM_QUESTIONS));
-  const [answers, setAnswers] = useState<(number | null)[]>(
-    new Array(EXAM_QUESTIONS.length).fill(null)
-  );
+  const [loadNonce, setLoadNonce] = useState(0);
+  const [questions, setQuestions] = useState<ExamQuestion[]>([]);
+  const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [timeLeft, setTimeLeft] = useState(EXAM_TIME_SECONDS);
 
   useEffect(() => {
     let live = true;
-
-    const loadBank = async () => {
-      let next = EXAM_QUESTIONS;
-      let status: QuestionBankStatus = 'fallback';
-      try {
-        const remote = await mockExamDeps().exam.getQuestions();
-        if (remote.length > 0) {
-          next = remote;
-          status = 'firebase';
-        }
-      } catch {
-        // An unreadable collection is not an error the learner needs to see:
-        // the local bank is a complete exam on its own.
-      }
-      if (!live) return;
-      setBank(next);
-      setQuestions(fisherYatesShuffle(next));
-      setAnswers(new Array(next.length).fill(null));
-      setBankStatus(status);
-    };
-
-    void loadBank();
+    setBankStatus('loading');
+    mockExamDeps()
+      .exam.getQuestions()
+      .then(next => {
+        if (!live) return;
+        setBank(next);
+        setBankStatus(next.length >= EXAM_LENGTH ? 'ready' : 'short');
+      })
+      .catch(error => {
+        console.error('Failed to load the exam bank:', error);
+        if (live) setBankStatus('error');
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [loadNonce]);
 
   const submit = useCallback(() => setPhase('results'), []);
 
@@ -102,7 +100,7 @@ export const useMockExam = (): MockExamState => {
 
   const score = scoreExam(questions, answers);
   const wrongIds = wrongQuestionIds(questions, answers);
-  const requiredScore = passingScoreFor(questions.length);
+  const requiredScore = passingScoreFor(EXAM_LENGTH);
   const passed = score >= requiredScore;
 
   // Persisted once per sitting, signed-in players only, with the ids presented
@@ -136,35 +134,35 @@ export const useMockExam = (): MockExamState => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  const reset = useCallback(
-    (next: ExamPhase) => {
-      const shuffled = fisherYatesShuffle(bank);
-      setQuestions(shuffled);
-      setAnswers(new Array(shuffled.length).fill(null));
-      setCurrentIndex(0);
-      setTimeLeft(EXAM_TIME_SECONDS);
-      setPhase(next);
-    },
-    [bank]
-  );
+  const start = useCallback(() => {
+    const sitting = drawSitting(bank);
+    if (!sitting) return;
+    setQuestions(sitting);
+    setAnswers(new Array(sitting.length).fill(null));
+    setCurrentIndex(0);
+    setTimeLeft(EXAM_TIME_SECONDS);
+    setPhase('exam');
+  }, [bank]);
 
   return {
     phase,
     questions,
     bankSize: bank.length,
     bankStatus,
+    sittingSize: EXAM_LENGTH,
     answers,
     currentIndex,
     timeLeft,
     score,
     passed,
     requiredScore,
-    weakAreas: getWeakAreas(wrongIds),
-    goTo: setCurrentIndex,
+    weakAreas: getWeakAreas(questions, answers),
+    next: () => setCurrentIndex(i => Math.min(i + 1, questions.length - 1)),
     answer: choiceIndex =>
       setAnswers(previous => previous.map((a, i) => (i === currentIndex ? choiceIndex : a))),
-    start: () => reset('exam'),
+    start,
     submit,
-    restart: () => reset('intro'),
+    restart: () => setPhase('intro'),
+    retryBank: () => setLoadNonce(n => n + 1),
   };
 };

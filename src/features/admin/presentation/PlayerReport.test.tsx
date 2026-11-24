@@ -93,7 +93,7 @@ describe('the player report', () => {
     expect(text(view)).toContain('Players32 played Story Mode');
     expect(text(view)).toContain('Average score 78');
     expect(text(view)).toContain('1 passed');
-    expect(bodyRows(view).map(row => text(row.querySelector('td')!))).toEqual(['P01Pilot pool account', 'Benben@example.test', 'Joyjoy@example.test']);
+    expect(bodyRows(view).map(row => text(row.querySelector('td')!))).toEqual(['P01Study account', 'Benben@example.test', 'Joyjoy@example.test']);
   });
 
   it('narrows the players by a search, and shows one player beside the list', async () => {

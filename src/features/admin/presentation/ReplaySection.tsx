@@ -161,7 +161,7 @@ const Pickers = ({ replay }: { replay: AttemptReplayState }) => (
     <Tabs value={replay.view} onValueChange={value => replay.selectView(value as AttemptReplayState['view'])}>
       <TabsList className="h-auto w-full justify-start gap-6 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
         <TabsTrigger value="pilot" className={tabClass}>
-          Pilot accounts
+          Study participants
         </TabsTrigger>
         <TabsTrigger value="players" className={tabClass}>
           Players
@@ -170,8 +170,8 @@ const Pickers = ({ replay }: { replay: AttemptReplayState }) => (
     </Tabs>
     <p className="text-xs text-muted-foreground">
       {replay.view === 'players'
-        ? "Every signed-in account outside the pilot pool, admins included. A player's attempts are read when the player is chosen, and an attempt's records when it is opened."
-        : 'The pilot pool, by code: the same records the Overview reads.'}
+        ? "Every signed-in account outside the study, admins included. A player's attempts are read when the player is chosen, and an attempt's records when it is opened."
+        : "The study's participants, by code: the same records the Overview reads."}
     </p>
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       {replay.view === 'players' ? <PlayerPicker replay={replay} /> : <PilotPicker replay={replay} />}
@@ -201,8 +201,8 @@ const AttemptHeader = ({ summary }: { summary: AttemptSummary }) => (
     </dl>
     <div className="mt-4 flex flex-wrap gap-2">
       <RecordBadge name="FSM log" record={summary.records.fsm} />
-      <RecordBadge name="Decision record" record={summary.records.decisions} />
-      <RecordBadge name="Routing record" record={summary.records.routing} />
+      {summary.records.decisions.present && <RecordBadge name="Decision record" record={summary.records.decisions} />}
+      {summary.records.routing.present && <RecordBadge name="Routing record" record={summary.records.routing} />}
     </div>
   </Panel>
 );
@@ -238,6 +238,8 @@ const LevelEntry = ({ entry }: { entry: LevelEntrySummary }) => (
 );
 
 const DecisionsPanel = ({ rows, entry, until }: { rows: DecisionRow[]; entry: LevelEntrySummary; until: number | null }) => {
+  // h and θ belong to the frozen design; a course drive records neither.
+  const oldDesign = rows.some(row => row.support || row.theta);
   const unrecorded = rows.filter(row => !row.recorded).length;
   return (
     <Panel
@@ -250,7 +252,7 @@ const DecisionsPanel = ({ rows, entry, until }: { rows: DecisionRow[]; entry: Le
       description="Every logged decision, in the order it was made, with what the decision record kept for it. Decisions after the selected step are faded."
       bodyClassName="p-0"
     >
-      <LevelEntry entry={entry} />
+      {(entry.applied || entry.requested || entry.source || entry.rerolls.length > 0) && <LevelEntry entry={entry} />}
       {rows.length === 0 ? (
         <EmptyState icon={ListChecks} title="No decisions logged" />
       ) : (
@@ -264,8 +266,8 @@ const DecisionsPanel = ({ rows, entry, until }: { rows: DecisionRow[]; entry: Le
                 <TableHead>Settled</TableHead>
                 <TableHead>Verdict</TableHead>
                 <TableHead>Response</TableHead>
-                <TableHead>h</TableHead>
-                <TableHead>θ asked → applied</TableHead>
+                {oldDesign && <TableHead>h</TableHead>}
+                {oldDesign && <TableHead>θ asked → applied</TableHead>}
                 <TableHead>BKT before → after</TableHead>
               </TableRow>
             </TableHeader>
@@ -297,10 +299,14 @@ const DecisionsPanel = ({ rows, entry, until }: { rows: DecisionRow[]; entry: Le
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{responseLabel(row)}</TableCell>
+                  {oldDesign && (
+                    <>
                   <TableCell>{row.support ?? '-'}</TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {row.theta ? `${theta(row.theta.requested)} → ${theta(row.theta.effective)}` : '-'}
                   </TableCell>
+                    </>
+                  )}
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {row.bkt ? `${percent(row.bkt.before)} → ${percent(row.bkt.after)}` : 'Not recorded'}
                   </TableCell>
@@ -511,7 +517,7 @@ const AttemptView = ({ replay }: { replay: AttemptReplayState }) => {
         onHideInputs={setHideInputs}
       />
       <DecisionsPanel rows={opened.decisions} entry={opened.levelEntry} until={step ? step.lastAt : null} />
-      <RoutingPanel routing={opened.routing} />
+      {opened.routing.record && <RoutingPanel routing={opened.routing} />}
     </div>
   );
 };

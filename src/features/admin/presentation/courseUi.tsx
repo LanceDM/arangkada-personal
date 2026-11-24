@@ -7,12 +7,25 @@ import { Download } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { STUDY_COHORTS, type StudyCohort } from '@/domain/study/participantCode';
 import type { CourseRecordsState } from '@/features/admin/application/useCourseRecords';
-import { Notice, Panel } from './adminUi';
+import { Notice } from './adminUi';
 import { COHORT_LABEL } from './courseFormat';
 
-export const Legend = ({ title, items }: { title: string; items: ReadonlyArray<{ term: ReactNode; meaning: string }> }) => (
-  <Panel title={title}>
-    <dl className="grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+export const Legend = ({
+  title,
+  items,
+  open = false,
+}: {
+  title: string;
+  items: ReadonlyArray<{ term: ReactNode; meaning: string }>;
+  /** Shown unfolded; the rest stay folded so the page leads with its data. */
+  open?: boolean;
+}) => (
+  <details open={open} className="group rounded-xl border border-border bg-card">
+    <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-foreground">
+      {title.replace(/^Legend: /, 'How to read: ')}
+      <span className="ml-2 text-xs font-normal text-muted-foreground group-open:hidden">(click to open)</span>
+    </summary>
+    <dl className="grid gap-x-6 gap-y-2 border-t border-border px-4 py-3 text-xs sm:grid-cols-2">
       {items.map((item, i) => (
         <div key={i}>
           <dt className="font-semibold text-foreground">{item.term}</dt>
@@ -20,7 +33,7 @@ export const Legend = ({ title, items }: { title: string; items: ReadonlyArray<{
         </div>
       ))}
     </dl>
-  </Panel>
+  </details>
 );
 
 /** The cohort picker and Load button, for a SectionHeader's actions. */

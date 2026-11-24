@@ -1,5 +1,4 @@
 import { STUDY_LAST_LEVEL } from '@/domain/competencyRouting/course';
-import { RUN_CONFIG_VERSION } from '@/domain/study/runConfig';
 import { Fragment, useState } from 'react';
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -43,7 +42,7 @@ const ParticipantDetails = ({ row }: { row: PilotRow }) => {
   const facts: Array<[string, string]> = [
     ['Username', profile.username ?? (steps.consentedAt === null ? 'After consent' : 'Not recorded')],
     ['Age', profile.age === null ? '—' : String(profile.age)],
-    ['Consented', steps.consentedAt === null ? '—' : `${dateTime(steps.consentedAt)}${profile.consentVersion ? ` · text ${profile.consentVersion}` : ''}`],
+    ['Consented', steps.consentedAt === null ? '—' : `${dateTime(steps.consentedAt)}${profile.consentVersion ? ` · form version ${profile.consentVersion}` : ''}`],
     ['Enrolled', dateTime(row.enrolledAt)],
     ['Plays video games', gamingLabel(profile.gaming)],
     ['Will play on', deviceLabel(profile.device)],
@@ -159,7 +158,8 @@ export const PilotDashboard = ({ sessions, invites, deadline }: PilotDashboardPr
   <div className="space-y-6">
     <SectionHeader
       title="Participants"
-      description={`Everyone who joined with an invite: the code the app gave them, the name they gave at consent, so you know who to help, and their stage in the study. Details adds their username, age and background answers. It shows progress only, and the export carries the code and the age band alone. The course is the tutorial, Levels 1–${STUDY_LAST_LEVEL} and the final exam (STUDY_LAST_LEVEL, settings ${RUN_CONFIG_VERSION}).`}
+      description="Everyone who joined with an invite, by code and name, and their stage in the study."
+      more={`The name is the one they gave at consent, so you know who to help. Details adds their username, age and background answers. It shows progress only; the exported data names the code and the age band alone. The course is the tutorial, Levels 1–${STUDY_LAST_LEVEL} and the final exam.`}
     />
 
     <InvitesPanel invites={invites} />

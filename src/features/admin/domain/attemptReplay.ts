@@ -31,7 +31,7 @@ export const KIND_LABEL: Record<AttemptKind, string> = {
   'free-replay': 'Free replay',
   'post-test': 'Post-test',
   legacy: 'Legacy',
-  unrecorded: 'No routing record',
+  unrecorded: 'Drive',
 };
 
 export interface AttemptListItem {

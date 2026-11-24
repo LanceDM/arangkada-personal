@@ -284,9 +284,21 @@ const MissionBriefing = ({ level, weakArea, courseNote, onBack, onStartGame, cou
             <div className="grid gap-4 md:grid-cols-3">
               <div className="rounded-lg border border-border bg-background/60 p-4">
                 <Route className="mb-3 h-5 w-5 text-primary" />
-                <p className="font-display text-2xl font-black text-foreground">{garageTile ? composition.garage : composition.road}</p>
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">{t(garageTile ? m.garageChecks : m.roadEvents)}</p>
-                {otherParts.length > 0 && (
+                {/* In the per-competency course the drive is composed from the
+                    stage's topics, not the level's authored road, so the tile
+                    counts what the drive will grade. */}
+                {course && course.countedScenarios !== null ? (
+                  <>
+                    <p className="font-display text-2xl font-black text-foreground">{course.countedScenarios}</p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">{t(m.gradedScenarios)}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display text-2xl font-black text-foreground">{garageTile ? composition.garage : composition.road}</p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">{t(garageTile ? m.garageChecks : m.roadEvents)}</p>
+                  </>
+                )}
+                {!(course && course.countedScenarios !== null) && otherParts.length > 0 && (
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">{otherParts.join(' · ')}</p>
                 )}
               </div>

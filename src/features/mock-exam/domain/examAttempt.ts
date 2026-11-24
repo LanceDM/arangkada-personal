@@ -4,37 +4,12 @@
 export interface ExamAttempt {
   score: number;
   passed: boolean;
-  wrongIds: number[];
+  /** Quiz item ids. A sitting saved before the quiz bank was used holds numbers. */
+  wrongIds: string[];
   /**
    * The ids actually presented, in order, so the sitting's response matrix
    * can be reconstructed even though the bank varies between attempts.
    */
-  questionIds: number[];
+  questionIds: string[];
   timestamp: number;
-}
-
-/**
- * An exam item as authored in Firestore's `exam_questions` collection. The
- * local bank in `questionBank.ts` is the fallback when that collection is empty
- * or unreadable, and it matches this shape.
- */
-export interface RemoteExamQuestion {
-  id: number;
-  question: string;
-  choices: string[];
-  correctIndex: number;
-  lawCitation: string;
-  category:
-    | 'right_of_way'
-    | 'traffic_signals'
-    | 'road_signs'
-    | 'speed_limits'
-    | 'overtaking'
-    | 'parking'
-    | 'pedestrians'
-    | 'emergency'
-    | 'number_coding'
-    | 'general_rules';
-  difficulty?: 'easy' | 'medium' | 'hard';
-  isActive?: boolean;
 }

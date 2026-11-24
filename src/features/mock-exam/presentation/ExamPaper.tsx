@@ -9,7 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog';
-import { CATEGORY_LABELS, type ExamQuestion } from '../domain/questionBank';
+import { getCompetencyLabel } from '@/domain/learner/profile';
+import { useLanguage } from '@/shared/i18n/useText';
+import { useLeaveGuard } from './useLeaveGuard';
+import { questionIn, type ExamQuestion } from '../domain/questionBank';
 
 const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -19,7 +22,7 @@ interface ExamPaperProps {
   answers: (number | null)[];
   currentIndex: number;
   timeLeft: number;
-  onGoTo: (index: number) => void;
+  onNext: () => void;
   onAnswer: (choiceIndex: number) => void;
   onSubmit: () => void;
 }
@@ -29,12 +32,17 @@ export const ExamPaper = ({
   answers,
   currentIndex,
   timeLeft,
-  onGoTo,
+  onNext,
   onAnswer,
   onSubmit,
 }: ExamPaperProps) => {
   const [confirming, setConfirming] = useState(false);
+  // The exam moves forward only, so leaving an item blank is asked about first.
+  const [confirmingBlank, setConfirmingBlank] = useState(false);
+  const { language } = useLanguage();
+  const guard = useLeaveGuard(true);
   const current = questions[currentIndex];
+  const shown = questionIn(current, language);
   const answered = answers.filter(a => a !== null).length;
 
   return (
@@ -52,34 +60,19 @@ export const ExamPaper = ({
         <span className="text-xs text-muted-foreground">{answered} answered</span>
       </div>
 
-      <div className="px-4 py-2 flex gap-1 flex-wrap">
-        {questions.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => onGoTo(i)}
-            className={`w-6 h-6 rounded-full text-[9px] font-bold border transition-all ${
-              i === currentIndex
-                ? 'bg-primary text-primary-foreground border-primary'
-                : answers[i] !== null
-                  ? 'bg-accent/20 border-accent/40 text-accent'
-                  : 'bg-card border-border text-muted-foreground hover:border-primary/40'
-            }`}
-          >
-            {i + 1}
-          </button>
-        ))}
-      </div>
-
       <div className="flex-1 px-4 py-6 space-y-6">
         <div className="bg-card border border-border rounded-2xl p-6">
           <span className="text-xs text-muted-foreground mb-2 block">
-            {CATEGORY_LABELS[current.category]}
+            {getCompetencyLabel(current.competency)}
           </span>
-          <p className="text-base font-medium leading-relaxed">{current.question}</p>
+          <p className="text-base font-medium leading-relaxed">{shown.question}</p>
+          {current.image && (
+            <img src={current.image} alt="" className="mt-4 max-h-40 mx-auto object-contain" />
+          )}
         </div>
 
         <div className="space-y-3">
-          {current.choices.map((choice, i) => (
+          {shown.choices.map((choice, i) => (
             <button
               key={i}
               onClick={() => onAnswer(i)}
@@ -97,16 +90,11 @@ export const ExamPaper = ({
       </div>
 
       <div className="px-4 py-4 border-t border-border flex gap-3">
-        <Button
-          variant="outline"
-          className="flex-1"
-          disabled={currentIndex === 0}
-          onClick={() => onGoTo(currentIndex - 1)}
-        >
-          Previous
-        </Button>
         {currentIndex < questions.length - 1 ? (
-          <Button className="flex-1" onClick={() => onGoTo(currentIndex + 1)}>
+          <Button
+            className="flex-1"
+            onClick={() => (answers[currentIndex] === null ? setConfirmingBlank(true) : onNext())}
+          >
             Next <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         ) : (
@@ -117,6 +105,45 @@ export const ExamPaper = ({
             Submit Exam
           </Button>
         )}
+        <Dialog open={guard.asking} onOpenChange={open => !open && guard.stay()}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Leave the exam?</DialogTitle>
+              <DialogDescription>
+                Your answers will be lost and this sitting will not be scored.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button onClick={guard.stay}>Stay in the exam</Button>
+              <Button variant="outline" onClick={guard.leave}>
+                Leave
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={confirmingBlank} onOpenChange={setConfirmingBlank}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Leave this item blank?</DialogTitle>
+              <DialogDescription>
+                You have not answered this item. You cannot come back to it once you continue.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmingBlank(false)}>
+                Go back and answer
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmingBlank(false);
+                  onNext();
+                }}
+              >
+                Continue blank
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         <Dialog open={confirming} onOpenChange={setConfirming}>
           <DialogContent>
             <DialogHeader>

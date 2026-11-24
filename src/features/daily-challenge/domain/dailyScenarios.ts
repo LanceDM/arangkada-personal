@@ -7,7 +7,8 @@ export interface DailyScenario {
   lawCitation: string;
 }
 
-// Pool of daily scenarios — one is selected per day based on date hash
+// The bundled scenarios the challenge showed before it drew from the quiz bank.
+// Kept only to read back a guest's answer saved then (`migrateGuestDailyProgress`).
 export const DAILY_SCENARIOS: DailyScenario[] = [
   {
     id: 'coding-wednesday',
@@ -153,14 +154,18 @@ export const getDailyKey = (): string => toDateKey(new Date());
  * The streak after today's challenge is answered. Idempotent: answering a day
  * that is already recorded leaves the streak untouched.
  */
+/** The local calendar day before a YYYY-MM-DD key (month, year and DST safe). */
+export const previousDateKey = (dateKey: string): string => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return toDateKey(new Date(year, month - 1, day - 1));
+};
+
 export const updateStreak = (streak: StreakData, todayKey: string): StreakData => {
   if (streak.completedDates.includes(todayKey)) return streak;
 
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayKey = toDateKey(yesterday);
-
-  const isConsecutive = streak.lastCompletedDate === yesterdayKey;
+  // "Yesterday" is the day before the key being recorded, never the wall clock:
+  // a page left open across midnight records under its own key.
+  const isConsecutive = streak.lastCompletedDate === previousDateKey(todayKey);
   const newStreak = isConsecutive ? streak.currentStreak + 1 : 1;
 
   return {
@@ -170,6 +175,16 @@ export const updateStreak = (streak: StreakData, todayKey: string): StreakData =
     completedDates: [...streak.completedDates, todayKey],
   };
 };
+
+/**
+ * The streak as it stands on `todayKey`. The stored count is only moved by an
+ * answer, so after a missed day it would still show the broken run: a run is
+ * live only if its last day is today or yesterday.
+ */
+export const streakAsOf = (streak: StreakData, todayKey: string): StreakData =>
+  streak.lastCompletedDate === todayKey || streak.lastCompletedDate === previousDateKey(todayKey)
+    ? streak
+    : { ...streak, currentStreak: 0 };
 
 /** Streak milestones a player has earned. */
 export const streakBadges = (longestStreak: number): { icon: string; label: string }[] =>

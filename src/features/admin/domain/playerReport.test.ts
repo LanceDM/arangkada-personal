@@ -60,7 +60,7 @@ describe('the player report', () => {
       name: 'A', detail: 'a@example.test', storyAttempts: 3, levelsPlayed: 2, highestLevel: 1, averageScore: 70,
       correct: 1, mistakes: 1, examSittings: 2, examBest: 30, dailyAnswers: 0, dailyCorrect: 0, lastActiveAt: T0 + 5 * DAY,
     });
-    expect(players.find(player => player.id === 'b')).toMatchObject({ name: 'P01', detail: 'Pilot pool account', storyAttempts: 1 });
+    expect(players.find(player => player.id === 'b')).toMatchObject({ name: 'P01', detail: 'Study account', storyAttempts: 1 });
     expect(players.find(player => player.id === 'c')).toMatchObject({
       storyAttempts: 0, levelsPlayed: 0, highestLevel: null, averageScore: null, examBest: null, dailyAnswers: 2, dailyCorrect: 1,
     });
@@ -102,7 +102,7 @@ describe('the player report', () => {
   });
 
   it('finds a player by name, email or id, and narrows attempts by level and player', () => {
-    expect(matchesPlayer({ id: 'u1', name: 'P01', detail: 'Pilot pool account' }, ' p01 ')).toBe(true);
+    expect(matchesPlayer({ id: 'u1', name: 'P01', detail: 'Study account' }, ' p01 ')).toBe(true);
     expect(matchesPlayer({ id: 'u1', name: 'Joy', detail: 'joy@example.test' }, 'EXAMPLE')).toBe(true);
     expect(matchesPlayer({ id: 'u1', name: 'Joy', detail: 'joy@example.test' }, 'p02')).toBe(false);
 

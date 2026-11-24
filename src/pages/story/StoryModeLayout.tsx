@@ -32,8 +32,9 @@ import type { StoryRouting } from './storyRunContext';
 const StoryModeLayout = () => {
   const { user, isLoggedIn, isAdmin, loading, studyAccount } = useAuthSession();
   const uid = isLoggedIn && user ? user.uid : null;
-  // Admin test mode, set on /admin/test-mode: an admin's own account only,
-  // never a study participant's.
+  // Admin test mode: its page was retired after the study and runs
+  // only in an earlier version; an override this browser still holds
+  // applies to an admin account only, never a study participant's.
   const canOverride = adminTestModeAllowed({ isAdmin, studyAccount });
   const override = loadRoutingOverride(canOverride);
 

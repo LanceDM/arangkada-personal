@@ -130,12 +130,9 @@ export interface TranslationEntry {
 export type TranslationCatalogue = Readonly<Record<string, TranslationEntry>>;
 
 export interface LocalizeOptions {
-  /** A development build shows a draft, marked, so the team can see it on screen. Production never does. */
+  /** A development build shows a draft, unmarked, so the team can see it on screen. Production never does. */
   showDrafts: boolean;
 }
-
-/** The mark on a draft shown in a development build. */
-export const DRAFT_MARK = '[DRAFT] ';
 
 type Node = Record<string, unknown>;
 
@@ -219,11 +216,10 @@ export const applyEntry = <T extends object>(
   // unreviewed one shows only where a person can see it is not final.
   if (problem === 'none' || problem === 'incomplete') return owner;
   if (problem !== null && !showDrafts) return owner;
-  const mark = problem === null ? '' : DRAFT_MARK;
   let result: unknown = owner;
   if (texts['sign.name']) result = keepPlateKey(result as Node, 'sign');
   if (texts['marking.name']) result = keepPlateKey(result as Node, 'marking');
-  for (const path of Object.keys(texts)) result = withText(result, path.split('.'), `${mark}${entry!.fil[path]}`);
+  for (const path of Object.keys(texts)) result = withText(result, path.split('.'), entry!.fil[path]);
   return result as T;
 };
 

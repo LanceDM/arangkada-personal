@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { COMPETENCIES, getCompetencyLabel } from '@/domain/learner/profile';
 import { MASTERY_DESCRIPTORS } from '@/domain/competencyRouting/mastery';
 import { usePlayerDirectory, usePlayerRecords } from '@/features/admin/application/usePlayerDirectory';
-import { searchPlayers, type DirectoryPlayer } from '@/features/admin/domain/playerDirectory';
+import { actionLabel, endReasonLabel, phaseLabel, searchPlayers, type DirectoryPlayer } from '@/features/admin/domain/playerDirectory';
 import { EmptyState, Notice, Panel, SearchField, SectionHeader } from './adminUi';
 import { Legend } from './courseUi';
 import { toDateTime } from './formatDate';
@@ -29,11 +29,9 @@ const LEGEND = [
   { term: 'Label', meaning: 'A study participant is named by their code; any other account by its username.' },
   { term: 'BKT now', meaning: "P(L) per competency after the account's last graded answer, as the course's BKT log wrote it. Nothing is recomputed." },
   { term: 'History', meaning: 'Saved drives (level and time) and course steps (quiz, drive, final, with the decisions taken), newest first. No score is shown.' },
-  {
-    term: 'Not here',
-    meaning: 'Sign-ins, sign-outs and page views: the game logs no event stream for them, so the history cannot show them.',
-  },
 ] as const;
+
+const STATUS_LABEL = { open: 'still open', done: 'finished', flagged: 'stopped at the try limit' } as const;
 
 const Fact = ({ term, children }: { term: string; children: React.ReactNode }) => (
   <div>
@@ -67,7 +65,7 @@ const PlayerDetail = ({ player }: { player: DirectoryPlayer }) => {
           <Fact term="Created">{toDateTime(player.createdAt)}</Fact>
           <Fact term="Language">{player.language ?? '–'}</Fact>
           <Fact term="Course">
-            {standing ? `${standing.lastPhase ?? '–'}${standing.endReason ? ` (${standing.endReason})` : ''}, last ${toDateTime(standing.lastAt)}` : records ? 'no course records yet' : '…'}
+            {standing ? `${standing.lastPhase ? phaseLabel(standing.lastPhase) : '–'}${standing.endReason ? ` (${endReasonLabel(standing.endReason)})` : ''}, last ${toDateTime(standing.lastAt)}` : records ? 'no course records yet' : '…'}
           </Fact>
           <Fact term="Drives saved">{records ? records.drives : '…'}</Fact>
           <Fact term="Graded answers in BKT">{records ? (bkt?.answers ?? 0) : '…'}</Fact>
@@ -81,8 +79,8 @@ const PlayerDetail = ({ player }: { player: DirectoryPlayer }) => {
           <ul className="grid gap-1 text-xs sm:grid-cols-2">
             {standing.standing.map(s => (
               <li key={s.competency}>
-                <span className="font-semibold">{getCompetencyLabel(s.competency)}</span>: {s.status}
-                {s.lastAction ? `, last ${s.lastAction}` : ''} · {s.attempts} decision(s)
+                <span className="font-semibold">{getCompetencyLabel(s.competency)}</span>: {STATUS_LABEL[s.status]}
+                {s.lastAction ? `, last: ${actionLabel(s.lastAction)}` : ''} · {s.attempts} decision(s)
               </li>
             ))}
           </ul>
@@ -181,7 +179,7 @@ export const PlayersSection = ({ enabled }: { enabled: boolean }) => {
                       {p.label}
                       {p.cohort && <Badge variant="secondary">{p.cohort}</Badge>}
                     </div>
-                    <div className="truncate text-muted-foreground">{[p.username !== p.label ? p.username : null, p.email].filter(Boolean).join(' · ') || p.uid}</div>
+                    <div className="truncate text-muted-foreground">{[p.username !== p.label ? p.username : null, p.email].filter(Boolean).join(' · ')}</div>
                   </button>
                 </li>
               ))}

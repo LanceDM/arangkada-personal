@@ -1,8 +1,8 @@
 /**
  * IRT, the Rasch model: where the 60 test items and
  * the adaptive post-test are shown to work. Four views:
- * - **Item bank**: the test items, their readiness and the team's
- *   content-validity evidence, before any data exists;
+ * - **Item bank**: the test items, their readiness and their
+ *   per-competency coverage, before any data exists;
  * - **Calibration**: the frozen difficulties, fit, KR-20 and the Wright map;
  * - **Post-test design**: the blocks, the cut points, the routing table and
  *   each block's information curve;
@@ -14,8 +14,8 @@
  * counts and percentages it works out itself are labelled as live.
  * Participants appear by code only.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { RefreshCw, Sigma, TriangleAlert, Upload } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { RefreshCw, Sigma, TriangleAlert } from 'lucide-react';
 
 import type { IrtReportDoc } from '@/domain/assessment/irtReport';
 import type { TwoStageDesign, TestBlock } from '@/domain/assessment/twoStageDesign';
@@ -23,7 +23,6 @@ import { STUDY_COHORTS, type StudyCohort } from '@/domain/study/participantCode'
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/cn';
 import type { IrtData, IrtPanel } from '@/features/admin/application/useIrtPanel';
-import { cohenKappa, contentValidityIndex, MAX_EXPERTS, MIN_EXPERTS, type ItemReviewKind } from '@/features/admin/domain/contentValidity';
 import { bankReadiness, itemDrift, testCounts } from '@/features/admin/domain/irtPanel';
 import { EmptyState, Notice, Panel, SectionHeader, SectionTabs, StatTile } from './adminUi';
 import { InformationCurves, WrightMap } from './IrtCharts';
@@ -83,50 +82,8 @@ const NotCalibrated = ({ children }: { children?: ReactNode }) => (
 
 // ── Item bank ─────────────────────────────────────────────────────────────
 
-const ReviewImport = ({ kind, onImport }: { kind: ItemReviewKind; onImport: (kind: ItemReviewKind, csv: string) => Promise<string[]> }) => {
-  const input = useRef<HTMLInputElement>(null);
-  const [problems, setProblems] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="space-y-2">
-      <input
-        ref={input}
-        type="file"
-        accept=".csv,text/csv"
-        aria-label={kind === 'tagging' ? 'Tagging sheet (CSV)' : "Experts' sheet (CSV)"}
-        className="hidden"
-        onChange={async event => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (!file) return;
-          setBusy(true);
-          setProblems(await onImport(kind, await file.text()));
-          setBusy(false);
-        }}
-      />
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
-        <Upload className="mr-1 h-4 w-4" />
-        {kind === 'tagging' ? 'Import tagging CSV' : "Import experts' CSV"}
-      </Button>
-      {problems && problems.length > 0 && (
-        <Notice tone="error">
-          <p>Nothing saved:</p>
-          <ul className="list-disc pl-4">
-            {problems.slice(0, 8).map(p => <li key={p}>{p}</li>)}
-          </ul>
-        </Notice>
-      )}
-      {problems && problems.length === 0 && <p className="text-xs text-muted-foreground">Saved.</p>}
-    </div>
-  );
-};
-
-const BankView = ({ data, onImport }: { data: IrtData; onImport: IrtPanel['importReview'] }) => {
+const BankView = ({ data }: { data: IrtData }) => {
   const readiness = bankReadiness(data.items);
-  const kappa = data.tagging ? cohenKappa(data.tagging.rows) : null;
-  const cvi = data.experts ? contentValidityIndex(data.experts.rows) : null;
-  const tagsOf = new Map(data.tagging?.rows.map(r => [r.itemId, r.tags]) ?? []);
-  const iCviOf = new Map(cvi?.items.map(i => [i.itemId, i]) ?? []);
   const maxPer = Math.max(1, ...readiness.perCompetency.map(c => c.items));
 
   return (
@@ -140,7 +97,7 @@ const BankView = ({ data, onImport }: { data: IrtData; onImport: IrtPanel['impor
         </span>
       </p>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4">
         <Panel title="Items per competency" description="Switched-on test items, by the competency the bank tags them with.">
           <ul className="space-y-1.5">
             {readiness.perCompetency.map(c => (
@@ -155,55 +112,6 @@ const BankView = ({ data, onImport }: { data: IrtData; onImport: IrtPanel['impor
           </ul>
         </Panel>
 
-        <Panel
-          title="Content validity"
-          description="The team's own ratings, imported from their sheet. Raters are labels (R1, R2; E1…), never names."
-        >
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-foreground">Two-member competency tagging (Cohen's κ)</h4>
-              {kappa ? (
-                <div className="grid grid-cols-3 gap-2">
-                  <StatTile label="κ" value={num(kappa.kappa)} hint={`${kappa.n} items`} />
-                  <StatTile label="Agreement" value={pct(100 * kappa.agreement)} hint={`expected ${pct(100 * kappa.expected)}`} />
-                  <StatTile label="Disagreements" value={kappa.disagreements.length} />
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">No tagging yet. CSV: item_id,R1,R2 with a competency id in each cell.</p>
-              )}
-              {data.tagging && (
-                <p className="text-xs text-muted-foreground">
-                  Revision {data.tagging.revision}, saved {toShortDateTime(data.tagging.updatedAt)}.
-                </p>
-              )}
-              <ReviewImport kind="tagging" onImport={onImport} />
-            </div>
-            <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-foreground">Expert review (content validity index)</h4>
-              {cvi ? (
-                <div className="grid grid-cols-3 gap-2">
-                  <StatTile label="S-CVI/Ave" value={num(cvi.sCviAve)} hint={`${cvi.experts} experts`} />
-                  <StatTile label="S-CVI/UA" value={num(cvi.sCviUa)} />
-                  <StatTile
-                    label="Under the cut"
-                    value={cvi.items.filter(i => !i.acceptable).length}
-                    hint={`I-CVI < ${num(cvi.cut)}`}
-                  />
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No expert ratings yet. CSV: item_id,E1,E2,… ({MIN_EXPERTS}–{MAX_EXPERTS} experts), each a relevance rating 1–4.
-                </p>
-              )}
-              {data.experts && (
-                <p className="text-xs text-muted-foreground">
-                  Revision {data.experts.revision}, saved {toShortDateTime(data.experts.updatedAt)}.
-                </p>
-              )}
-              <ReviewImport kind="experts" onImport={onImport} />
-            </div>
-          </div>
-        </Panel>
       </div>
 
       <Panel title="The test items" description="Every test item of the bank, with the law or source it cites.">
@@ -218,14 +126,10 @@ const BankView = ({ data, onImport }: { data: IrtData; onImport: IrtPanel['impor
                 <Th>Source</Th>
                 <Th right>Rev.</Th>
                 <Th>On</Th>
-                <Th>Tags R1 / R2</Th>
-                <Th right>I-CVI</Th>
               </>
             }
           >
             {data.items.map(item => {
-              const tags = tagsOf.get(item.id);
-              const iCvi = iCviOf.get(item.id);
               return (
                 <tr key={item.id}>
                   <Td className="font-mono">{item.id}</Td>
@@ -233,10 +137,6 @@ const BankView = ({ data, onImport }: { data: IrtData; onImport: IrtPanel['impor
                   <Td className="max-w-xs text-muted-foreground">{item.source || '—'}</Td>
                   <Td right>{item.revision}</Td>
                   <Td>{item.isActive ? 'on' : 'off'}</Td>
-                  <Td className={cn(tags && tags[0] !== tags[1] && 'text-destructive')}>
-                    {tags ? `${tags[0]} / ${tags[1]}${tags[0] === tags[1] && tags[0] !== item.competency ? ' (≠ bank)' : ''}` : '—'}
-                  </Td>
-                  <Td right className={cn(iCvi && !iCvi.acceptable && 'text-destructive')}>{iCvi ? num(iCvi.iCvi) : '—'}</Td>
                 </tr>
               );
             })}
@@ -469,7 +369,7 @@ const ResultsView = ({ data }: { data: IrtData }) => {
       </Panel>
 
       {!report ? (
-        <NotCalibrated>Gains come from raschScore.ts's anchored scoring, published after the last post-test.</NotCalibrated>
+        <NotCalibrated>Gains appear here once the analysis is published after the last post-test.</NotCalibrated>
       ) : (
         <Panel
           title="The Rasch analysis"
@@ -568,7 +468,7 @@ export const IrtSection = ({ irt, view, onView }: { irt: IrtPanel; view: IrtView
     <div className="space-y-4">
       <SectionHeader
         title="IRT"
-        description="Rasch model: the evidence for the 60 test items and the adaptive post-test. Every Rasch number is the developers' published analysis; this page estimates nothing."
+        description="Rasch model: the evidence for the 60 test items and the adaptive post-test. It shows the published analysis; nothing is calculated here."
         meta={
           data &&
           `Read ${toShortDateTime(data.readAt)} · ${data.report ? `analysis published ${toShortDateTime(data.report.generatedAt)}` : 'no analysis published'}`
@@ -584,7 +484,7 @@ export const IrtSection = ({ irt, view, onView }: { irt: IrtPanel; view: IrtView
       <SectionTabs value={view} onChange={onView} options={VIEWS} />
       {load.status === 'loading' && <p className="text-sm text-muted-foreground">Reading…</p>}
       {load.status === 'error' && <Notice tone="error">{load.error}</Notice>}
-      {data && view === 'bank' && <BankView data={data} onImport={irt.importReview} />}
+      {data && view === 'bank' && <BankView data={data} />}
       {data && view === 'calibration' && (data.report ? <CalibrationView report={data.report} /> : <NotCalibrated />)}
       {data && view === 'design' &&
         (data.design ? (

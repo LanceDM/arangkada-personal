@@ -68,7 +68,7 @@ describe('the Overview', () => {
   it("counts the study's participants, the other cohorts apart, and where they stand, all together", () => {
     const view = render(<OverviewSection overview={OVERVIEW} poolLoading={false} poolError={null} records={records(null)} />);
     expect(text(view)).toContain('Study participants5');
-    expect(text(view)).toContain('2 dry run, 1 test accounts apart');
+    expect(text(view)).toContain('Not counting 2 dry-run and 1 test accounts');
     expect(text(view)).toContain("All 5 of the study's participants, at the stage their own home shows them.");
     expect([...view.querySelectorAll('li')].map(item => item.textContent)).toEqual([
       'Consent1', 'Levels 1–63', 'Done1', 'Not in the course yet2', 'Level 23',
@@ -85,7 +85,7 @@ describe('the Overview', () => {
     };
     const view = render(<OverviewSection overview={OVERVIEW} poolLoading={false} poolError={null} records={records(health)} />);
     expect(text(view)).toContain('9 accounts, 40 attempts');
-    expect(text(view)).toContain('missing-fsm-record');
+    expect(text(view)).toContain('Driving log missing');
     expect(text(view)).toContain('P02, P07');
     expect(text(view)).toContain('P03 (1)');
     expect(text(view)).not.toContain('Every record is there');
@@ -132,13 +132,10 @@ describe('the admin frame', () => {
       ['Course flow', '/admin/course-flow'],
       ['Q-learning', '/admin/course-q-learning'],
       ['BKT', '/admin/course-bkt'],
-      ['Routing flow (pilot)', '/admin/routing'],
-      ['Q-learning (pilot)', '/admin/q-learning'],
       ['IRT', '/admin/irt'],
       ['Player report', '/admin/report'],
       ['Quiz items', '/admin/quiz'],
       ['Scenarios', '/admin/scenarios'],
-      ['Test mode', '/admin/test-mode'],
     ]);
     expect(links.filter(link => link.getAttribute('aria-current') === 'page').map(link => link.textContent)).toEqual(['Participants']);
     expect(text(view)).toContain('section');

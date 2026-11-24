@@ -47,7 +47,6 @@ export const adminTestModeAllowed = ({ isAdmin, studyAccount }: { isAdmin: boole
 export const loadRoutingOverride = (canOverride: boolean): RoutingOverride =>
   canOverride ? drivingSimDeps().routingOverride.load() : 'assigned';
 
-export const saveRoutingOverride = (override: RoutingOverride): void => drivingSimDeps().routingOverride.save(override);
 
 /**
  * The resolution where nothing has to be read from storage, or null where the

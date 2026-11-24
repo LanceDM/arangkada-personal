@@ -91,7 +91,7 @@ describe('the items', () => {
   it("lists a level's items, with the rules for the study above them", async () => {
     await open();
     expect(text()).toContain('Edits stop once the first participant starts');
-    expect(text()).toContain('Never enter an item of the 55-item pre-test and post-test');
+    expect(text()).toContain('Never enter an item of the 60-item pre-test and post-test');
     expect(text()).toContain('7 items, 7 quiz items switched on.');
     expect(text()).toContain('L1-GR-07');
   });

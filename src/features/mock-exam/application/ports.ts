@@ -3,11 +3,12 @@
  *
  * The Firestore implementation is bound by this feature's `composition.ts`.
  */
-import type { ExamAttempt, RemoteExamQuestion } from '@/features/mock-exam/domain/examAttempt';
+import type { ExamAttempt } from '@/features/mock-exam/domain/examAttempt';
+import type { ExamQuestion } from '@/features/mock-exam/domain/questionBank';
 
 export interface ExamRepository {
-  /** The authored bank. An empty result is normal: the local bank is the fallback. */
-  getQuestions(): Promise<RemoteExamQuestion[]>;
+  /** Every active quiz item (`use == 'quiz'`). There is no fallback bank. */
+  getQuestions(): Promise<ExamQuestion[]>;
   saveAttempt(uid: string, attempt: ExamAttempt): Promise<void>;
   /** The denormalized best score on the account document, for the admin report. */
   getBestScore(uid: string): Promise<number>;

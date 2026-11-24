@@ -54,8 +54,8 @@ describe('the survey link', () => {
     expect(surveyConfigured()).toBe(true);
     expect(surveyConfigured('https://docs.google.com/forms/d/e/TEAM_TO_SUPPLY/viewform')).toBe(false);
     const link = new URL(surveyLink());
-    expect(link.hostname).toBe('docs.google.com');
-    expect(link.pathname).toBe('/forms/d/e/1FAIpQLScp9jZxj269v6RtqZ_sxw-V7eWcbkBUYOdFMpMTtKYXcu6vIw/viewform');
+    expect(link.hostname).toBe('forms.gle');
+    expect(link.pathname).toBe('/kmXYvKjJZiaGq7MZ6');
     expect(link.search).toBe('');
     expect(new URL(surveyLink('https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url&entry.1=P-0007')).search).toBe('');
   });

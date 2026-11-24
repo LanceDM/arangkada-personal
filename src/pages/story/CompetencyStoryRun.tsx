@@ -5,8 +5,8 @@ import type { Language, Localized } from '@/shared/lib/localized';
 import type { ActionLog, LevelResult } from '@/domain/learner/attempt';
 import { competencyText } from '@/domain/learner/profile';
 import { mistakesIn, starsForMistakes } from '@/domain/learner/stars';
-import { QUIZ_PASS_CORRECT } from '@/domain/learner/stageCompetencies';
-import { STUDY_LAST_LEVEL, inStudyScope, phaseLevel, reviewsDue, type CourseCursor } from '@/domain/competencyRouting/course';
+import { DRIVE_ITEMS_PER_COMPETENCY, QUIZ_PASS_CORRECT, STAGE_COMPETENCIES, isCompetencyStage } from '@/domain/learner/stageCompetencies';
+import { STUDY_LAST_LEVEL, phaseLevel, reviewsDue, type CourseCursor } from '@/domain/competencyRouting/course';
 import { useProgressStore } from '@/features/progression';
 import {
   LEVELS,
@@ -401,10 +401,11 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
     topics: current?.drive.composed ? [...new Set(current.drive.composed.items.map(item => item.competency))] : finishedTopics,
     verdicts,
     passed: coursePassed,
-    studyLastLevel: STUDY_LAST_LEVEL,
+    // Only a study account's course stops at the study's scope; any other account plays the whole course.
+    studyLastLevel: routing.participant ? STUDY_LAST_LEVEL : undefined,
     playFreeReplay: (levelId: number) => {
-      // Developers and admins replay anything; a team account (never a participant) also the levels outside the study's scope.
-      if (!routing.openAll && (routing.participant || inStudyScope(levelId))) return;
+      // Developers and admins replay anything; any other account outside the study the levels the map opens to it.
+      if (!routing.openAll && routing.participant) return;
       const level = LEVELS.find(entry => entry.id === levelId) ?? null;
       if (!level || !cursor) return;
       setRun({ levelId, cursor, drive: { levelId, level, composed: null, attemptSeed: Date.now() }, language, attempt: ++attempts.current, free: true });
@@ -425,7 +426,14 @@ const CompetencyStoryRun = ({ routing, account }: CompetencyStoryRunProps) => {
           retryLoad: () => setQuiz({ kind: 'loading' }),
           driveReady: current !== null,
           quizDone: quizBehind(cursor, activeLevel),
-          countedScenarios: current?.drive.composed?.items.length ?? null,
+          // Before the drive is planned (during the quiz), the count it will
+          // have: 3 for each of the stage's topics not yet done, as
+          // `driveCompetencies` gives them to `composeDrive`.
+          countedScenarios:
+            current?.drive.composed?.items.length ??
+            (cursor && activeLevel !== null && isCompetencyStage(activeLevel)
+              ? STAGE_COMPETENCIES[activeLevel].filter(c => !cursor.stage[c]?.done).length * DRIVE_ITEMS_PER_COMPETENCY
+              : null),
           quizAttempt: cursor?.phase.kind === 'QUIZ' && cursor.quiz ? { attempt: cursor.quiz.attempt, remaining: cursor.quiz.remaining } : null,
           topicName: competencyText,
         }

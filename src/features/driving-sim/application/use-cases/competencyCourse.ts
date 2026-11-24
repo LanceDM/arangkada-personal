@@ -103,6 +103,14 @@ export interface CourseDeps {
   teachesTable?: boolean;
 }
 
+/**
+ * Where this account's course goes to FINAL: the study's scope for a
+ * participant, the whole course (Level 11) for an account outside the study.
+ */
+export const courseLastLevel = (deps: Pick<CourseDeps, 'participantCode'>): number =>
+  deps.participantCode === null ? FULL_COURSE_LAST_LEVEL : STUDY_LAST_LEVEL;
+const FULL_COURSE_LAST_LEVEL = 11;
+
 const clock = (deps: CourseDeps) => deps.now ?? Date.now;
 const randomOf = (deps: CourseDeps) => deps.random ?? Math.random;
 const seedOf = (deps: CourseDeps) => deps.newSeed ?? (() => Math.floor(Math.random() * 2 ** 31));
@@ -192,7 +200,7 @@ const commit = async (
   // Every course-log entry names the study's scope it was played under.
   const stamped = (table: QTable): CourseStep => {
     const step = compute(table);
-    return step.log ? { ...step, log: { ...step.log, studyLastLevel: STUDY_LAST_LEVEL } } : step;
+    return step.log ? { ...step, log: { ...step.log, studyLastLevel: courseLastLevel(deps) } } : step;
   };
   const committed = await deps.course.commitStep(uid, {
     table: deps.table,
@@ -256,7 +264,7 @@ const openActivity = (deps: CourseDeps, uid: string, cursor: CourseCursor, kind:
 // --- module and quiz --------------------------------------------------------------
 
 export const markCourseLessonsRead = (deps: CourseDeps, uid: string, cursor: CourseCursor) =>
-  moveCursor(deps, uid, cursor, lessonsRead(cursor));
+  moveCursor(deps, uid, cursor, lessonsRead(cursor, courseLastLevel(deps)));
 
 export const finishCourseQuizReview = (deps: CourseDeps, uid: string, cursor: CourseCursor) =>
   moveCursor(deps, uid, cursor, quizReviewDone(cursor));
@@ -547,7 +555,7 @@ export const completeCourseDrive = async (
   const unmeasurable = driveCompetencies(cursor).filter(competency => !placed.has(competency));
   const { step } = await commit(deps, uid, cursor, table => {
     const unasked = ended ? [...placed].filter(competency => !measurements.some(m => m.competency === competency)) : [];
-    const drive = driveCompleted(cursor, { measurements, scenarioIds, table, rng: random, now, unmeasurable, unasked });
+    const drive = driveCompleted(cursor, { measurements, scenarioIds, table, rng: random, now, unmeasurable, unasked, lastLevel: courseLastLevel(deps) });
     return {
       cursor: drive.cursor,
       decisions: drive.decisions,

@@ -9,7 +9,7 @@ import { BrainCircuit } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { getCompetencyLabel } from '@/domain/learner/profile';
-import { RUN_CONFIG, RUN_CONFIG_VERSION } from '@/domain/study/runConfig';
+import { RUN_CONFIG } from '@/domain/study/runConfig';
 import { COMPETENCY_ACTIONS, Q_STATES, legalActions, stateKey } from '@/domain/competencyRouting/qLearning';
 import type { CourseRecordsState } from '@/features/admin/application/useCourseRecords';
 import { useLiveCourseTable } from '@/features/admin/application/useCourseRecords';
@@ -21,7 +21,7 @@ import { toDateTime } from './formatDate';
 const { warmUp, reward, gamma } = RUN_CONFIG;
 
 const SettingsPanel = () => (
-  <Panel title="The policy" description={`As the code runs it (settings version ${RUN_CONFIG_VERSION}).`}>
+  <Panel title="The policy" description={'How the course chooses, for every competency, after each drive.'}>
     <dl className="grid gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
       <div>
         <dt className="font-semibold text-foreground">Decision</dt>
@@ -96,7 +96,7 @@ const LiveTable = ({ cohort }: { cohort: CourseRecordsState['cohort'] }) => {
   } | null;
   return (
     <div className="space-y-4">
-      <Legend title="Legend: the live table" items={TABLE_LEGEND} />
+      <Legend title="Legend: the live table" items={TABLE_LEGEND} open />
       <Panel
         title={`Shared Q-table, ${COHORT_LABEL[cohort]} (live)`}
         description={
@@ -216,7 +216,7 @@ const EARNED_LEGEND = [
 
 const Earned = ({ course }: { course: CourseRecordsState }) => (
   <div className="space-y-4">
-    <Legend title="Legend: rewards" items={EARNED_LEGEND} />
+    <Legend title="Legend: rewards" items={EARNED_LEGEND} open />
     <Panel
       title="What each action has earned"
       description="From the course logs. Compare actions within a state, never across states: states differ in what they can earn."

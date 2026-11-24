@@ -6,11 +6,13 @@
  * both. The implementations are bound by this feature's `composition.ts`.
  */
 import type {
+  DailyAnswer,
   DailyAnswers,
   DailyAttempt,
   DailyStreakSummary,
   StreakData,
 } from '@/features/daily-challenge/domain/dailyAttempt';
+import type { DailyItem } from '@/features/daily-challenge/domain/dailyItem';
 
 /** The signed-in player's record, under `users/{uid}`. */
 export interface DailyRemoteRepository {
@@ -26,7 +28,12 @@ export interface DailyRemoteRepository {
 export interface DailyLocalRepository {
   loadStreak(): StreakData;
   saveStreak(streak: StreakData): void;
-  loadAnswer(dateKey: string): { selectedIndex: number } | null;
-  saveAnswer(dateKey: string, selectedIndex: number): void;
+  loadAnswer(dateKey: string): DailyAnswer | null;
+  saveAnswer(dateKey: string, answer: DailyAnswer): void;
   loadAllAnswers(): DailyAnswers;
+}
+
+/** The Short Quiz's bank, `use == 'quiz'` only, which the day's item is drawn from. */
+export interface DailyBankRepository {
+  getItems(): Promise<DailyItem[]>;
 }

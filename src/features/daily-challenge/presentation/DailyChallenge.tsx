@@ -8,16 +8,15 @@ interface DailyChallengeProps {
 }
 
 export const DailyChallenge = ({ onBack }: DailyChallengeProps) => {
-  const { scenario, streak, selectedIndex, revealed, alreadyDone, answer } = useDailyChallenge();
+  const { status, scenario, streak, selectedIndex, revealed, alreadyDone, answer, retry } = useDailyChallenge();
 
   const settled = revealed || alreadyDone;
-  const selectedChoice = selectedIndex !== null ? scenario.choices[selectedIndex] : null;
   const badges = streakBadges(streak.longestStreak);
 
   const choiceStyle = (index: number, correct: boolean) => {
     if (!settled) return 'bg-card border-border hover:border-primary/40';
-    if (correct) return 'bg-accent/10 border-accent';
-    if (selectedIndex === index) return 'bg-destructive/10 border-destructive';
+    // Only the player's own pick is marked: the right answer is never revealed.
+    if (selectedIndex === index) return correct ? 'bg-accent/10 border-accent' : 'bg-destructive/10 border-destructive';
     return 'bg-card border-border opacity-50';
   };
 
@@ -51,9 +50,26 @@ export const DailyChallenge = ({ onBack }: DailyChallengeProps) => {
           </p>
         </div>
 
+        {status === 'loading' && (
+          <p className="text-center text-sm text-muted-foreground">Loading today's question...</p>
+        )}
+        {(status === 'error' || status === 'empty') && (
+          <div className="bg-card border border-border rounded-2xl p-6 text-center space-y-3">
+            <p className="text-sm">
+              {status === 'error' ? "Today's question could not be loaded." : 'There is no question available today.'}
+            </p>
+            {status === 'error' && (
+              <Button variant="outline" size="sm" onClick={retry}>
+                Retry
+              </Button>
+            )}
+          </div>
+        )}
+        {scenario && (
+          <>
         <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
           <div className="text-xs font-display tracking-widest text-muted-foreground">
-            TODAY'S SCENARIO
+            TODAY'S QUESTION
           </div>
           <div className="border-t border-border pt-4">
             <p className="text-sm leading-relaxed whitespace-pre-line font-medium">
@@ -71,7 +87,7 @@ export const DailyChallenge = ({ onBack }: DailyChallengeProps) => {
               className={`w-full text-left p-4 rounded-xl border text-sm transition-all ${choiceStyle(i, choice.correct)} ${settled ? '' : 'cursor-pointer'}`}
             >
               <div className="flex items-center gap-3">
-                {settled && choice.correct && (
+                {settled && selectedIndex === i && choice.correct && (
                   <CheckCircle2 className="w-5 h-5 text-accent flex-shrink-0" />
                 )}
                 {settled && selectedIndex === i && !choice.correct && (
@@ -83,25 +99,14 @@ export const DailyChallenge = ({ onBack }: DailyChallengeProps) => {
           ))}
         </div>
 
-        {settled && selectedChoice && (
-          <div
-            className={`rounded-xl p-4 border text-sm ${selectedChoice.correct ? 'bg-accent/10 border-accent/30' : 'bg-destructive/10 border-destructive/30'}`}
-          >
-            <p className="font-medium mb-2">{selectedChoice.correct ? '✅ Tama!' : '❌ Mali!'}</p>
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              {selectedChoice.explanation}
-            </p>
-            <p className="text-xs text-muted-foreground mt-2 bg-muted/50 rounded-lg p-2">
-              📖 {scenario.lawCitation}
-            </p>
-          </div>
+          </>
         )}
 
         {alreadyDone && !revealed && (
           <div className="bg-accent/10 border border-accent/30 rounded-xl p-4 text-center">
             <CheckCircle2 className="w-8 h-8 text-accent mx-auto mb-2" />
             <p className="font-display text-sm font-bold">Challenge Complete!</p>
-            <p className="text-xs text-muted-foreground">Come back tomorrow for a new scenario.</p>
+            <p className="text-xs text-muted-foreground">Come back tomorrow for a new question.</p>
           </div>
         )}
 

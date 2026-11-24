@@ -9,4 +9,5 @@ export {
   saveProgressSummary,
   saveTotalScore,
 } from './application/accountProgress';
+export { FINAL_MISSION_LEVEL, isMockExamUnlocked } from './domain/mockExamUnlock';
 export type { PersistedProgress, UserProgressSummary } from './domain/progressSummary';

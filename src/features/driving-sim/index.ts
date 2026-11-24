@@ -42,6 +42,7 @@ export {
   sameFilipino,
   settleFilipino,
   quizModuleProblems,
+  localizeQuizItem,
   readQuizItem,
   readQuizModule,
   servedItems,
@@ -53,13 +54,11 @@ export { orderChoices, seedForQuestion } from './domain/scenario/choiceOrder';
 export { QUIZ_SECONDS_PER_ITEM } from './domain/scenario/lessonModule';
 
 // The routing FSM in the game, behind the Legacy / New switch.
-export { default as RoutingGroupOverride } from './presentation/ui/RoutingGroupOverride';
 export {
   adminTestModeAllowed,
   resolveRoutingGroup,
   routingGroupNow,
   loadRoutingOverride,
-  saveRoutingOverride,
 } from './application/use-cases/resolveRoutingGroup';
 export {
   loadCourseCursor,
@@ -81,7 +80,7 @@ export {
   type CourseDriveRun,
   type QuizCompetencyResult,
 } from './application/use-cases/competencyCourse';
-export { courseDepsFor, finishCompetencyCourse, finishCourseDrive, loadCompetencyCourseCursor, type CourseAccount } from './application/use-cases/courseSession';
+export { courseDepsFor, finishCompetencyCourse, finishCourseDrive, loadCompetencyCourseCursor, loadMasteryReport, type CourseAccount, type MasteryRow } from './application/use-cases/courseSession';
 export type { BriefingCourse } from './presentation/ui/MissionBriefing';
 export { CourseConflictError } from './application/errors';
 export type { QTableId } from './application/ports';

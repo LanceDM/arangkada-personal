@@ -16,9 +16,11 @@ export const MockExam = ({ onBack, onPractice }: MockExamProps) => {
     return (
       <ExamIntro
         bankSize={exam.bankSize}
+        sittingSize={exam.sittingSize}
         bankStatus={exam.bankStatus}
         requiredScore={exam.requiredScore}
         onStart={exam.start}
+        onRetry={exam.retryBank}
         onBack={onBack}
       />
     );
@@ -28,7 +30,6 @@ export const MockExam = ({ onBack, onPractice }: MockExamProps) => {
     return (
       <ExamResults
         questions={exam.questions}
-        answers={exam.answers}
         score={exam.score}
         passed={exam.passed}
         weakAreas={exam.weakAreas}
@@ -45,7 +46,7 @@ export const MockExam = ({ onBack, onPractice }: MockExamProps) => {
       answers={exam.answers}
       currentIndex={exam.currentIndex}
       timeLeft={exam.timeLeft}
-      onGoTo={exam.goTo}
+      onNext={exam.next}
       onAnswer={exam.answer}
       onSubmit={exam.submit}
     />

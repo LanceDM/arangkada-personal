@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { STUDY_COHORTS, formatInviteCode, type StudyCohort } from '@/domain/study/participantCode';
 import { appUrl } from '@/shared/lib/appUrl';
 import type { StudyInvites } from '@/features/admin/application/useStudyInvites';
-import { Notice, Panel } from './adminUi';
+import { MoreInfo, Notice, Panel } from './adminUi';
 
 const COHORT_LABEL: Record<StudyCohort, string> = { study: 'Study', dryrun: 'Dry run', test: 'Test' };
 
@@ -64,9 +64,13 @@ export const InvitesPanel = ({ invites }: { invites: StudyInvites }) => {
   return (
     <Panel
       title="Invites"
-      description="A participant joins at /study/join with an open invite, and is given that cohort's next code. An invite with no limit lets anyone holding it join, as many times as it is used; set Uses (1 for single-use) to cap it. Close an invite when its cohort is full: a closed one lets nobody join."
+      description="A participant joins at /study/join with an open invite, and is given that cohort's next code."
       bodyClassName="space-y-4"
     >
+      <MoreInfo>
+        An invite with no limit lets anyone holding it join, as many times as it is used; set Uses (1 for single-use) to cap it. Close an
+        invite when its cohort is full: a closed one lets nobody join.
+      </MoreInfo>
       {invites.error && <Notice tone="error">Could not read the invites: {invites.error}</Notice>}
       {failure && <Notice tone="error">{failure}</Notice>}
       {STUDY_COHORTS.map(cohort => {

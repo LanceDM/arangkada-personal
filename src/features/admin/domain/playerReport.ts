@@ -100,7 +100,7 @@ const playerOf = (user: UserRow, attempts: readonly AttemptRow[], exams: readonl
   return {
     id: user.id,
     name: user.username || 'Unnamed player',
-    detail: user.email || 'Pilot pool account',
+    detail: user.email || studyAccountLabel(user.username),
     joinedAt: user.createdAt || null,
     storyAttempts: attempts.length,
     levelsPlayed: levels.size,
@@ -199,3 +199,7 @@ export const filterAttempts = (
     .filter(attempt => levelId === null || attempt.levelId === levelId)
     .filter(attempt => matchesPlayer(players.get(attempt.userId) ?? { id: attempt.userId, name: '', detail: '' }, query))
     .sort((a, b) => b.timestamp - a.timestamp);
+
+/** A study account has no email; its username is its code, whose letter names the cohort. */
+const studyAccountLabel = (username: string | undefined): string =>
+  username?.startsWith('P-') ? 'Study participant' : username?.startsWith('T-') ? 'Test account' : username?.startsWith('D-') ? 'Dry-run account' : 'Study account';

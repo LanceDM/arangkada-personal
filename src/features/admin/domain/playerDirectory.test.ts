@@ -5,7 +5,7 @@ import { directoryAttemptOf, directoryPlayers, playerHistory, searchPlayers } fr
 describe('the player directory', () => {
   const users = [
     { id: 'u1', username: 'P-0001', createdAt: 2000 },
-    { id: 'u2', username: 'kyle', email: 'team@example.test', createdAt: 3000, language: 'fil' },
+    { id: 'u2', username: 'tester', email: 'team@example.test', createdAt: 3000, language: 'fil' },
   ];
   const enrolments = [
     { uid: 'u1', code: 'P-0001', cohort: 'study' },
@@ -16,12 +16,12 @@ describe('the player directory', () => {
     const players = directoryPlayers(users, enrolments);
     expect(players.map(p => p.uid)).toEqual(['u2', 'u1', 'u9']);
     expect(players.find(p => p.uid === 'u9')).toMatchObject({ label: 'T-0001', code: 'T-0001', cohort: 'test', username: null, createdAt: null });
-    expect(players.find(p => p.uid === 'u2')).toMatchObject({ label: 'kyle', code: null, email: 'team@example.test', language: 'fil' });
+    expect(players.find(p => p.uid === 'u2')).toMatchObject({ label: 'tester', code: null, email: 'team@example.test', language: 'fil' });
   });
 
   it('finds an account when every word typed matches its name, email, code or id', () => {
     const players = directoryPlayers(users, enrolments);
-    expect(searchPlayers(players, 'example kyle').map(p => p.uid)).toEqual(['u2']);
+    expect(searchPlayers(players, 'example tester').map(p => p.uid)).toEqual(['u2']);
     expect(searchPlayers(players, 't-0001').map(p => p.uid)).toEqual(['u9']);
     expect(searchPlayers(players, '  ')).toHaveLength(3);
   });
@@ -34,8 +34,8 @@ describe('the player directory', () => {
       decisions: [{ competency: 'road_signs', action: 'practice' } as CourseLogRow['decisions'][number]],
     };
     const history = playerHistory([attempt], [step]);
-    expect(history.map(row => row.title)).toEqual(['Course: drive · DRIVE(3)', 'Drive saved: Level 3']);
-    expect(history[0].detail).toBe('road_signs → practice');
+    expect(history.map(row => row.title)).toEqual(['Course: Level 3, drive', 'Drive saved: Level 3']);
+    expect(history[0].detail).toBe('Road Signs: practise again');
     expect(JSON.stringify(history)).not.toContain('180');
   });
 });

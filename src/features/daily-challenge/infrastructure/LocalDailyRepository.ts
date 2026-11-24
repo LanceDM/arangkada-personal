@@ -1,6 +1,7 @@
 /** A guest's daily-challenge record: the streak, plus one key per answered day. */
 import {
   EMPTY_STREAK,
+  type DailyAnswer,
   type DailyAnswers,
   type StreakData,
 } from '@/features/daily-challenge/domain/dailyAttempt';
@@ -25,17 +26,17 @@ const saveStreak = (streak: StreakData) => {
   localStorage.setItem(STREAK_KEY, JSON.stringify(streak));
 };
 
-const loadAnswer = (dateKey: string): { selectedIndex: number } | null => {
+const loadAnswer = (dateKey: string): DailyAnswer | null => {
   try {
     const raw = localStorage.getItem(answerKey(dateKey));
-    return raw ? (JSON.parse(raw) as { selectedIndex: number }) : null;
+    return raw ? (JSON.parse(raw) as DailyAnswer) : null;
   } catch {
     return null;
   }
 };
 
-const saveAnswer = (dateKey: string, selectedIndex: number) => {
-  localStorage.setItem(answerKey(dateKey), JSON.stringify({ selectedIndex }));
+const saveAnswer = (dateKey: string, answer: DailyAnswer) => {
+  localStorage.setItem(answerKey(dateKey), JSON.stringify(answer));
 };
 
 /** Every locally-stored answer, for the one-time migration on first sign-in. */
@@ -49,9 +50,13 @@ const loadAllAnswers = (): DailyAnswers => {
       const raw = localStorage.getItem(key);
       if (!raw) continue;
 
-      const parsed = JSON.parse(raw) as { selectedIndex?: unknown };
+      const parsed = JSON.parse(raw) as { selectedIndex?: unknown; itemId?: unknown; correct?: unknown };
       if (typeof parsed.selectedIndex === 'number') {
-        answers[key.slice(ANSWER_PREFIX.length)] = { selectedIndex: parsed.selectedIndex };
+        answers[key.slice(ANSWER_PREFIX.length)] = {
+          selectedIndex: parsed.selectedIndex,
+          ...(typeof parsed.itemId === 'string' && { itemId: parsed.itemId }),
+          ...(typeof parsed.correct === 'boolean' && { correct: parsed.correct }),
+        };
       }
     }
   } catch {

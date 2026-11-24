@@ -78,8 +78,9 @@ export interface ExamRow {
   userId: string;
   score: number;
   passed: boolean;
-  wrongIds: number[];
-  questionIds?: number[];
+  /** Quiz item ids; a sitting from the old bundled bank holds numbers. */
+  wrongIds: (string | number)[];
+  questionIds?: (string | number)[];
   timestamp: number;
 }
 

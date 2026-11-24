@@ -19,7 +19,7 @@ const dash = (value: number | null | undefined, unit = '') => (value === null ||
 const LevelsPanel = ({ levels }: { levels: readonly LevelConfigRow[] }) => (
   <Panel
     title="Levels"
-    description="Each level's road. Metres are on the speed scale (how far the car travels at its speed); seconds at the limit leave out stops and questions. The time limit is twice the longest correct reference drive (time-limits:update)."
+    description="Each level's road. Metres are on the speed scale (how far the car travels at its speed); seconds at the limit leave out stops and questions. The time limit is twice the longest correct reference drive."
     bodyClassName="p-0"
   >
     <div className="overflow-x-auto">

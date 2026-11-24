@@ -121,7 +121,7 @@ describe('PilotDashboard', () => {
     act(() => details().click());
     expect(details().getAttribute('aria-expanded')).toBe('true');
     const panel = rowOf(view, 'P-0001').nextElementSibling!.textContent!;
-    for (const fact of ['juan_2026', 'Age24', 'text draft-2026-11-04b', 'Every week', 'Phone', 'Touch · 58 fps · 844×390', 'Pre-testFinished', 'Post-testNot started']) {
+    for (const fact of ['juan_2026', 'Age24', 'form version draft-2026-11-04b', 'Every week', 'Phone', 'Touch · 58 fps · 844×390', 'Pre-testFinished', 'Post-testNot started']) {
       expect(panel).toContain(fact);
     }
     for (const word of ['score', 'accuracy', 'passed', 'failed', 'correct', 'points', 'email']) {

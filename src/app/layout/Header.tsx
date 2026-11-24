@@ -2,13 +2,13 @@ import { useNavigate } from 'react-router-dom';
 import { Gauge, LogOut, User } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import ThemeToggle from './ThemeToggle';
-import { signOut, useAuthModal, useAuthSession } from '@/features/auth';
+import { accountLabel, signOut, useAuthModal, useAuthSession } from '@/features/auth';
 import { useText } from '@/shared/i18n/useText';
 import { headerMessages as m } from './messages';
 
 const Header = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, profile, loading } = useAuthSession();
+  const { isLoggedIn, profile, loading, user, studyAccount } = useAuthSession();
   const { open } = useAuthModal();
   const t = useText();
 
@@ -39,14 +39,14 @@ const Header = () => {
         ) : isLoggedIn ? (
           /* ── LOGGED IN STATE ── */
           <div className="flex items-center gap-2">
-            {/* USER + SETTINGS BUTTON */}
+            {/* USER BUTTON: the profile, or Settings for a study account (StudyGate keeps it off /profile) */}
             <button
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate(studyAccount ? '/settings' : '/profile')}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 border border-border hover:border-primary/40 hover:bg-muted/70 transition"
             >
               <User className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="text-sm font-medium max-w-[120px] truncate">
-                {profile?.username ?? t(m.driver)}
+                {accountLabel(user?.email, profile?.username) ?? t(m.driver)}
               </span>
             </button>
             <Button

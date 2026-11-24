@@ -37,6 +37,7 @@ const Learn = lazy(() => import('@/pages/learn/LearnPage'));
 const EksamenMode = lazy(() => import('@/pages/mock-exam/MockExamPage'));
 const DailyChallenge = lazy(() => import('@/pages/daily-challenge/DailyChallengePage'));
 const Settings = lazy(() => import('@/pages/settings/SettingsPage'));
+const Profile = lazy(() => import('@/pages/profile/ProfilePage'));
 const PreTest = lazy(() => import('@/pages/pre-test/PreTestPage'));
 // The study's post-test, not the frozen pilot's at /play/story/post-test.
 const StudyPostTest = lazy(() => import('@/pages/post-test/PostTestPage'));
@@ -44,11 +45,8 @@ const StudyPostTest = lazy(() => import('@/pages/post-test/PostTestPage'));
 const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'));
 const AdminOverview = lazy(() => import('@/pages/admin/OverviewPage'));
 const Pilot = lazy(() => import('@/pages/admin/PilotPage'));
-const TestMode = lazy(() => import('@/pages/admin/TestModePage'));
 const AdminReport = lazy(() => import('@/pages/admin/ReportPage'));
 const AdminReplay = lazy(() => import('@/pages/admin/ReplayPage'));
-const AdminRouting = lazy(() => import('@/pages/admin/RoutingPage'));
-const AdminQLearning = lazy(() => import('@/pages/admin/QLearningPage'));
 const AdminQuiz = lazy(() => import('@/pages/admin/QuizPage'));
 const AdminIrt = lazy(() => import('@/pages/admin/IrtPage'));
 const AdminCourseFlow = lazy(() => import('@/pages/admin/CourseFlowPage'));
@@ -99,6 +97,8 @@ export const AppRouter = () => (
     {lazyRoute('/play/eksamen', <EksamenMode />)}
     {lazyRoute('/play/daily', <DailyChallenge />)}
     {lazyRoute('/settings', <Settings />)}
+    {/* A study account never reaches it: StudyGate's list does not open it. */}
+    {lazyRoute('/profile', <Profile />)}
     {/* The study's pre-test: a participant sits it, an admin previews it. */}
     {lazyRoute('/play/pre-test', <PreTest />)}
     {/* The study's two-stage post-test, the same who as the pre-test. */}
@@ -115,10 +115,7 @@ export const AppRouter = () => (
       <Route index element={<AdminOverview />} />
       <Route path="pilot" element={<Pilot />} />
       <Route path="players" element={<AdminPlayers />} />
-      <Route path="test-mode" element={<TestMode />} />
       <Route path="replay" element={<AdminReplay />} />
-      <Route path="routing" element={<AdminRouting />} />
-      <Route path="q-learning" element={<AdminQLearning />} />
       <Route path="irt" element={<AdminIrt />} />
       <Route path="course-flow" element={<AdminCourseFlow />} />
       <Route path="course-q-learning" element={<AdminCourseQLearning />} />

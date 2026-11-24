@@ -5,7 +5,7 @@
  * the design and the results from the report alone, and a review sheet
  * saved at its next revision. The report here is a hand-written fixture.
  */
-import { act, useState } from 'react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IrtReportDoc } from '@/domain/assessment/irtReport';
 import type { TwoStageDesign } from '@/domain/assessment/twoStageDesign';
@@ -127,7 +127,9 @@ describe('the IRT section', () => {
     expect(view().querySelector('[data-testid="irt-readiness"]')!.textContent).toContain('60 of 60 switched on · 11 of 11 competencies covered');
     expect(text()).toContain('the pre-test can open');
     expect(text()).toContain('Republic Act No. 4136, Section 35');
-    expect(text()).toContain('No tagging yet');
+    // No content-validity panel: the team has no raters or experts for it.
+    expect(text()).not.toContain('Content validity');
+    expect(view().querySelector('input[type="file"]')).toBeNull();
   });
 
   it('says "Not calibrated yet" until the analysis is published', async () => {
@@ -178,24 +180,5 @@ describe('the IRT section', () => {
     stored = { ...stored, report: { ...report, placeholder: true }, design };
     await open('results');
     expect(text()).toContain('Placeholder data (PH-)');
-  });
-
-  it('saves a tagging sheet at its next revision, and refuses one with names', async () => {
-    await open('bank');
-    const input = view().querySelector<HTMLInputElement>('input[aria-label="Tagging sheet (CSV)"]')!;
-    const upload = async (csv: string) => {
-      Object.defineProperty(input, 'files', { value: [new File([csv], 't.csv', { type: 'text/csv' })], configurable: true });
-      act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
-      await flush();
-      await flush();
-    };
-    await upload(`item_id,Ana,Ben\n${ids[0]},road_signs,road_signs`);
-    expect(text()).toContain('never names');
-    expect(repository.saveReview).not.toHaveBeenCalled();
-
-    await upload(`item_id,R1,R2\n${ids[0]},${items[0].competency},${items[0].competency}\n${ids[1]},${items[1].competency},road_signs`);
-    expect(repository.saveReview).toHaveBeenCalledWith('tagging', expect.objectContaining({ revision: 1, updatedBy: 'admin-1', raters: ['R1', 'R2'] }));
-    expect(text()).toContain('Revision 1');
-    expect(text()).toContain('Disagreements1');
   });
 });

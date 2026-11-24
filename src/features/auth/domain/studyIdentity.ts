@@ -109,3 +109,17 @@ export const studySignUpMessage = (error: unknown): Localized => {
       return { en: 'Could not create the account. Try again.', fil: 'Hindi magawa ang account. Subukan ulit.' };
   }
 };
+
+/**
+ * The name the header shows for a signed-in account: a study account's
+ * username, else the profile's username unless it is the old 'Driver'
+ * placeholder, else the email's local part. Never a study identity's domain.
+ */
+export const accountLabel = (email: string | null | undefined, profileUsername: string | null | undefined): string | null => {
+  const study = studyUsernameOf(email);
+  if (study) return study;
+  const named = profileUsername?.trim();
+  if (named && named !== 'Driver') return named;
+  const local = email?.split('@')[0]?.trim();
+  return local || named || null;
+};

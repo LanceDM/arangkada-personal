@@ -8,6 +8,7 @@ import ThemeToggle from '@/app/layout/ThemeToggle';
 import { useState } from 'react';
 import { useLanguage, useText } from '@/shared/i18n/useText';
 import { settingsMessages as m } from './messages';
+import { TRANSLATION_COVERAGE_NOTE } from '@/shared/i18n/translationCoverage';
 import { LANGUAGE_NAMES, LANGUAGES, isLanguage } from '@/shared/lib/localized';
 
 /* =========================
@@ -131,6 +132,9 @@ const Settings = () => {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {text(m.languageHint)}
+                  </p>
+                  <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
+                    {text(TRANSLATION_COVERAGE_NOTE)}
                   </p>
                 </div>
               </div>

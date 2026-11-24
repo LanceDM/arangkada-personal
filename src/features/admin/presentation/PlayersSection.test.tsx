@@ -50,7 +50,7 @@ describe('the players page', () => {
     act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     await flush();
     expect(reads).toEqual(['users', 'course/u1', 'bkt/u1']);
-    expect(text()).toContain('DRIVE(1)');
+    expect(text()).toContain('Level 1, drive');
     expect(text()).toContain('0.620');
     expect(text()).toContain('Drive saved: Level');
   });

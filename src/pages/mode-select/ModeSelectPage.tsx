@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Car, FileText, CalendarDays, Lock, Flame, Star, ChevronRight, Trophy, ShieldAlert } from 'lucide-react';
-import { useProgressStore } from '@/features/progression';
-import { getDailyKey } from '@/features/daily-challenge';
+import { isMockExamUnlocked, useProgressStore } from '@/features/progression';
+import { getDailyKey, streakAsOf } from '@/features/daily-challenge';
 import { getDailyStreak, loadGuestStreak, type StreakData } from '@/features/daily-challenge';
 import { LEVELS } from '@/features/driving-sim';
 import AppLayout from '@/app/layout/AppLayout';
@@ -23,19 +23,14 @@ const ModeSelect = () => {
   const [dailyLoading, setDailyLoading] = useState(true);
   const todayKey = getDailyKey();
 
-  // Eksamen unlocks after Level 3 completion
-  const level3Result = levelResults[3];
-  const eksamenUnlocked = level3Result && level3Result.completed;
-
-  // for testing unlock conditions
-  // const eksamenUnlocked = true;
 
   // Calculate story progress
   const totalLevels = LEVELS.length;
   const completedLevels = Object.values(levelResults).filter(r => r.completed).length;
   const totalStars = Object.values(levelResults).reduce((sum, r) => sum + r.stars, 0);
 
-  const { user, isLoggedIn, profile } = useAuthSession();
+  const { user, isLoggedIn, profile, isAdmin } = useAuthSession();
+  const eksamenUnlocked = isMockExamUnlocked(levelResults, isAdmin);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,7 +41,7 @@ const ModeSelect = () => {
       if (!isLoggedIn || !user) {
         const localStreak = loadGuestStreak();
         if (!cancelled) {
-          setStreak(localStreak);
+          setStreak(streakAsOf(localStreak, todayKey));
           setTodayDone(localStreak.completedDates.includes(todayKey));
           setDailyLoading(false);
         }
@@ -62,7 +57,7 @@ const ModeSelect = () => {
         // page showed it correctly.
         const remoteStreak = (await getDailyStreak(user.uid)) ?? EMPTY_STREAK;
         if (!cancelled) {
-          setStreak(remoteStreak);
+          setStreak(streakAsOf(remoteStreak, todayKey));
           setTodayDone((remoteStreak.completedDates ?? []).includes(todayKey));
           setDailyLoading(false);
         }
@@ -88,7 +83,7 @@ const ModeSelect = () => {
       id: 'daily',
       title: 'Araw-Araw',
       subtitle: 'Daily Challenge',
-      description: 'One scenario per day. Build your streak, earn badges, and keep your skills sharp.',
+      description: 'One question per day. Build your streak, earn badges, and keep your skills sharp.',
       icon: CalendarDays,
       color: 'from-yellow-500/20 to-orange-500/5',
       borderColor: 'border-yellow-400/40 hover:border-yellow-400/70',
@@ -116,7 +111,7 @@ const ModeSelect = () => {
       id: 'eksamen',
       title: 'Eksamen Mode',
       subtitle: 'License Mock Exam',
-      description: '40-item exam modelled on the written license exam. See your weak areas and get recommendations.',
+      description: '60-item exam modelled on the written license exam. See your weak areas and get recommendations.',
       icon: FileText,
       color: 'from-red-500/20 to-rose-600/5',
       borderColor: eksamenUnlocked ? 'border-red-400/40 hover:border-red-400/70' : 'border-muted/30',
@@ -214,7 +209,7 @@ const ModeSelect = () => {
                 {mode.id === 'eksamen' && isLocked && (
                   <div className="absolute bottom-12 left-12 flex items-center gap-2 text-red-400 text-xs font-black uppercase">
                     <ShieldAlert className="w-4 h-4" />
-                    Story Mode: Level 3 required
+                    Story Mode: Final Mission (Level 12) required
                   </div>
                 )}
                 

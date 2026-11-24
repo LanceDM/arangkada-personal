@@ -9,7 +9,6 @@ import {
   BrainCircuit,
   ClipboardList,
   Gauge,
-  FlaskConical,
   Gamepad2,
   History,
   LayoutDashboard,
@@ -38,7 +37,7 @@ interface NavItem {
 /** The sections, grouped as the sidebar shows them. */
 const ADMIN_SECTIONS: ReadonlyArray<{ heading: string; items: readonly NavItem[] }> = [
   {
-    heading: 'Pilot',
+    heading: 'Study',
     items: [
       { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/admin/pilot', label: 'Participants', icon: ClipboardList },
@@ -46,14 +45,12 @@ const ADMIN_SECTIONS: ReadonlyArray<{ heading: string; items: readonly NavItem[]
     ],
   },
   {
-    heading: 'Reports',
+    heading: 'Analysis',
     items: [
       { to: '/admin/replay', label: 'Replay', icon: History },
       { to: '/admin/course-flow', label: 'Course flow', icon: Route },
       { to: '/admin/course-q-learning', label: 'Q-learning', icon: BrainCircuit },
       { to: '/admin/course-bkt', label: 'BKT', icon: Gauge },
-      { to: '/admin/routing', label: 'Routing flow (pilot)', icon: Route },
-      { to: '/admin/q-learning', label: 'Q-learning (pilot)', icon: BrainCircuit },
       { to: '/admin/irt', label: 'IRT', icon: Sigma },
       { to: '/admin/report', label: 'Player report', icon: Users },
     ],
@@ -64,10 +61,6 @@ const ADMIN_SECTIONS: ReadonlyArray<{ heading: string; items: readonly NavItem[]
       { to: '/admin/quiz', label: 'Quiz items', icon: ListChecks },
       { to: '/admin/scenarios', label: 'Scenarios', icon: Signpost },
     ],
-  },
-  {
-    heading: 'Tools',
-    items: [{ to: '/admin/test-mode', label: 'Test mode', icon: FlaskConical }],
   },
 ];
 

@@ -4,12 +4,15 @@
  * finished course drive.
  */
 import type { LevelResult } from '@/domain/learner/attempt';
+import type { DrivingCompetency } from '@/domain/learner/competency';
+import { COMPETENCIES } from '@/domain/learner/profile';
+import { buildEvidenceBKTProfile, evidenceCounts } from '@/domain/learner/mastery/evidenceBKT';
 import type { LevelFsmTelemetry } from '@/features/driving-sim/domain/fsm/fsmMetrics';
 import type { Language } from '@/shared/lib/localized';
 import type { PlayConditions } from '@/features/driving-sim/domain/telemetry/routingTelemetry';
 import { drivingSimDeps } from '../dependencies';
 import type { QTableId } from '../ports';
-import { completeCourseDrive, finishCourseWithoutCertificate, loadCourse, type CourseDeps, type CourseDriveRun } from './competencyCourse';
+import { completeCourseDrive, finishCourseWithoutCertificate, loadCourse, loadCourseEvidence, type CourseDeps, type CourseDriveRun } from './competencyCourse';
 import type { CourseCursor, CourseFinishReason } from '@/domain/competencyRouting/course';
 
 export interface CourseAccount {
@@ -82,4 +85,24 @@ export const finishCourseDrive = async (
     }
   }
   return settled;
+};
+
+/** One competency on the player's own profile: BKT's P(L) now, and the answers it was read from. */
+export interface MasteryRow {
+  competency: DrivingCompetency;
+  /** P(L) from every graded answer so far, as the course reads it. */
+  p: number;
+  evidence: { total: number; drive: number; quiz: number; pre_test: number };
+}
+
+/**
+ * The profile page's mastery table: the same evidence, order and model the
+ * course routes on (`loadCourseEvidence`). It reads and writes nothing else.
+ */
+export const loadMasteryReport = async (uid: string): Promise<MasteryRow[]> => {
+  const deps = courseDepsFor({ uid, participantCode: null, table: 'test', isAdmin: true });
+  const logs = await loadCourseEvidence(deps, uid);
+  const mastery = buildEvidenceBKTProfile(logs);
+  const counts = evidenceCounts(logs);
+  return COMPETENCIES.map(competency => ({ competency, p: mastery[competency], evidence: counts[competency] }));
 };

@@ -23,6 +23,7 @@ export {
   STUDY_PASSWORD_MIN,
   USERNAME_MAX,
   USERNAME_RULE,
+  accountLabel,
   passwordProblem,
   studyUsernameOf,
   usernameProblem,

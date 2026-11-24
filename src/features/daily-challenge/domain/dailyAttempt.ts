@@ -20,7 +20,18 @@ export interface DailyAttempt {
 }
 
 /** What a viewer picked on a given day, in the shape both sources return. */
-export type DailyAnswers = Record<string, { selectedIndex: number }>;
+export type DailyAnswers = Record<string, DailyAnswer>;
+
+/**
+ * A guest's answer for one day. `itemId` and `correct` are set since the
+ * challenge draws from the quiz bank; an answer saved before has neither and
+ * names a bundled scenario (`getDailyScenarioForDateKey`).
+ */
+export interface DailyAnswer {
+  selectedIndex: number;
+  itemId?: string;
+  correct?: boolean;
+}
 
 export const EMPTY_STREAK: StreakData = {
   currentStreak: 0,

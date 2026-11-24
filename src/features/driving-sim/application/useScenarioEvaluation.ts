@@ -187,8 +187,13 @@ export const useScenarioEvaluation = ({
         correct: result.isCorrect,
         message: result.message,
         points: scoreDelta,
-        action: result.log.action,
-        expectedAction: result.log.expectedAction ?? event.correctAction,
+        // "You slowed down — this one wanted a full stop" describes driving, so
+        // it is said only of a scenario answered with the car. A question (a
+        // garage check, an inspection, a cutscene) is answered by a choice, and
+        // its choice's action code would read as something the car did.
+        ...(presented
+          ? { action: result.log.action, expectedAction: result.log.expectedAction ?? event.correctAction }
+          : {}),
         citation: result.lawCitation ?? event.lawCitation,
         // Built from the event alone, never from `support`, so a correction is
         // the same at every level.

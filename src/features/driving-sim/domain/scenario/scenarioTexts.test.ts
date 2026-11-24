@@ -4,7 +4,6 @@ import type { Lesson, LevelModule } from './lessonModule';
 import type { LevelConfig, ScenarioEvent } from './scenarioDefinition';
 import { scenarioRoster } from './scenarioRoster';
 import {
-  DRAFT_MARK,
   entryProblem,
   LESSON_TEXT_PATHS,
   levelKey,
@@ -71,15 +70,15 @@ describe('a scenario in the language chosen', () => {
     expect(shown({ fil: { ...fil, description: '  ' } }, true)).toBe(event);
   });
 
-  it('shows a draft only in a development build, marked', () => {
+  it('shows a draft only in a development build, unmarked', () => {
     expect(shown({ status: 'draft' })).toBe(event);
-    expect(shown({ status: 'draft' }, true).description).toBe(`${DRAFT_MARK}XX A sign ahead.`);
+    expect(shown({ status: 'draft' }, true).description).toBe('XX A sign ahead.');
   });
 
   it('counts an entry as stale when its English changed, however it was reviewed', () => {
     expect(entryProblem(texts, entry({ source: 'old' }))).toBe('stale');
     expect(shown({ source: 'old' })).toBe(event);
-    expect(shown({ source: 'old' }, true).description).toBe(`${DRAFT_MARK}XX A sign ahead.`);
+    expect(shown({ source: 'old' }, true).description).toBe('XX A sign ahead.');
     expect(entryProblem({ ...texts, description: 'A different sign.' }, entry())).toBe('stale');
   });
 

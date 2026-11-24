@@ -6,6 +6,7 @@
  * page views (`users/{uid}/events`) that nothing here writes, so the history
  * below is built from the saved attempts and the course log instead.
  */
+import { getCompetencyLabel } from '@/domain/learner/profile';
 import type { CourseLogRow } from './courseAdmin';
 
 /** A profile as the directory reads it: `users/{uid}`. */
@@ -101,21 +102,40 @@ export const playerHistory = (attempts: readonly DirectoryAttempt[], courseLogs:
         at: attempt.savedAt,
         kind: 'drive',
         title: attempt.levelId === null ? 'Drive saved' : `Drive saved: Level ${attempt.levelId}`,
-        detail: attempt.id,
+        detail: '–',
       })
     ),
     ...courseLogs.map(
       (row): HistoryRow => ({
         at: row.timestamp,
         kind: 'course',
-        title: `Course: ${row.kind} · ${row.phase || `Level ${row.levelId}`}`,
+        title: `Course: ${row.phase ? phaseLabel(row.phase) : `Level ${row.levelId}`}`,
         detail:
           [
-            row.decisions.map(d => `${d.competency} → ${d.action}`).join(', '),
-            row.endReason ? `ended: ${row.endReason}` : '',
+            row.decisions.map(d => `${getCompetencyLabel(d.competency)}: ${actionLabel(d.action)}`).join(', '),
+            row.endReason ? endReasonLabel(row.endReason) : '',
           ]
             .filter(Boolean)
             .join(' · ') || '–',
       })
     ),
   ].sort((a, b) => b.at - a.at);
+
+const PHASE_WORDS: Record<string, string> = { MODULE: 'lessons', QUIZ: 'Short Quiz', QUIZ_REVIEW: 'lesson review after the quiz', DRIVE: 'drive', REPEAT: 'repeat drive' };
+
+/** A course phase such as `REPEAT(3)` in words: "Level 3, repeat drive". */
+export const phaseLabel = (phase: string): string => {
+  if (phase === 'FINAL') return 'Final exam';
+  if (phase === 'CERTIFIED') return 'Finished the course';
+  const match = /^([A-Z_]+)\((\d+)\)$/.exec(phase);
+  const word = match ? PHASE_WORDS[match[1]] : undefined;
+  return match && word ? `Level ${match[2]}, ${word}` : phase;
+};
+
+/** A course decision's action in words. */
+export const actionLabel = (action: string): string =>
+  action === 'none' ? 'move on' : action === 'practice' ? 'practise again' : action === 'review' ? 'review the lesson' : action;
+
+/** Why a course stage ended, in words. */
+export const endReasonLabel = (reason: string): string =>
+  reason === 'cap_reached' ? 'stopped after the try limit' : reason === 'certified' ? 'passed the final exam' : reason;

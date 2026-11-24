@@ -9,22 +9,34 @@ import { CircleAlert, Info, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/ui/cn';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 
+/** A folded "More about this" box: the page leads with its data, the explanation waits until asked for. */
+export const MoreInfo = ({ children }: { children: ReactNode }) => (
+  <details className="max-w-3xl text-sm text-muted-foreground">
+    <summary className="cursor-pointer select-none text-xs font-medium text-primary">More about this</summary>
+    <div className="pt-1">{children}</div>
+  </details>
+);
+
 export const SectionHeader = ({
   title,
   description,
   meta,
   actions,
+  more,
 }: {
   title: string;
   description: ReactNode;
   /** A quiet line under the description: when it was read, how many there are. */
   meta?: ReactNode;
   actions?: ReactNode;
+  /** The longer explanation, folded under the description. */
+  more?: ReactNode;
 }) => (
   <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end">
     <div className="min-w-0 space-y-1">
       <h2 className="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
       <p className="max-w-3xl text-sm text-muted-foreground">{description}</p>
+      {more && <MoreInfo>{more}</MoreInfo>}
       {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
     </div>
     {actions && <div className="flex shrink-0 flex-wrap gap-2 sm:ml-auto">{actions}</div>}

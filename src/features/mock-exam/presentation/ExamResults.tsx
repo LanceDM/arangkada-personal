@@ -1,11 +1,10 @@
-import { AlertTriangle, BookOpen, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import type { ExamQuestion } from '../domain/questionBank';
-import { CATEGORY_TO_LEVEL, type WeakArea } from '../domain/grading';
+import { COMPETENCY_TO_LEVEL, type WeakArea } from '../domain/grading';
 
 interface ExamResultsProps {
   questions: ExamQuestion[];
-  answers: (number | null)[];
   score: number;
   passed: boolean;
   weakAreas: WeakArea[];
@@ -16,7 +15,6 @@ interface ExamResultsProps {
 
 export const ExamResults = ({
   questions,
-  answers,
   score,
   passed,
   weakAreas,
@@ -27,9 +25,8 @@ export const ExamResults = ({
   <div className="min-h-screen bg-background text-foreground px-4 py-8">
     <div className="max-w-2xl mx-auto space-y-8">
       <div className="text-center space-y-4">
-        <div className="text-6xl">{passed ? '🎉' : '😔'}</div>
         <h1 className="font-display text-3xl font-bold">
-          {passed ? 'PUMASA KA!' : 'HINDI PUMASA'}
+          {passed ? 'PASSED' : 'NOT PASSED'}
         </h1>
         <p className="text-muted-foreground">
           {passed
@@ -51,9 +48,9 @@ export const ExamResults = ({
           </div>
           <div className="space-y-3">
             {weakAreas.map(area => {
-              const levelId = CATEGORY_TO_LEVEL[area.category];
+              const levelId = COMPETENCY_TO_LEVEL[area.competency];
               return (
-                <div key={area.category} className="flex items-center justify-between">
+                <div key={area.competency} className="flex items-center justify-between">
                   <div>
                     <span className="text-sm font-medium">{area.label}</span>
                     <span className="text-xs text-destructive ml-2">
@@ -76,37 +73,6 @@ export const ExamResults = ({
           </div>
         </div>
       )}
-
-      <div className="space-y-4">
-        <h2 className="font-display text-sm font-bold flex items-center gap-2">
-          <BookOpen className="w-4 h-4" /> REVIEW WRONG ANSWERS
-        </h2>
-        {questions.map((q, i) => {
-          if (answers[i] === q.correctIndex) return null;
-          const given = answers[i];
-
-          return (
-            <div key={q.id} className="bg-card border border-border rounded-xl p-4 space-y-2">
-              <p className="text-sm font-medium">
-                Q{q.id}. {q.question}
-              </p>
-              <div className="flex items-center gap-2 text-xs">
-                <XCircle className="w-3 h-3 text-destructive" />
-                <span className="text-destructive">
-                  Your answer: {given !== null ? q.choices[given] : 'Not answered'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <CheckCircle2 className="w-3 h-3 text-accent" />
-                <span className="text-accent">Correct: {q.choices[q.correctIndex]}</span>
-              </div>
-              <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-2 mt-1">
-                📖 {q.lawCitation}
-              </p>
-            </div>
-          );
-        })}
-      </div>
 
       <div className="flex flex-col gap-3 pb-8">
         <Button size="lg" className="font-display" onClick={onRetake}>

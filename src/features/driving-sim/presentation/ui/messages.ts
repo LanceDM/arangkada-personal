@@ -134,6 +134,7 @@ export const briefingMessages = {
   level: (id: number): Localized => ({ en: `Level ${id}` }),
   title: { en: 'Mission Briefing' },
   roadEvents: { en: 'Road events' },
+  gradedScenarios: { en: 'Graded scenarios, 3 per topic' },
   garageChecks: { en: 'Garage checks' },
   courseLimit: { en: 'Course limit, km/h' },
   roadLimit: { en: 'Road limit, km/h' },

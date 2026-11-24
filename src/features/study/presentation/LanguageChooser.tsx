@@ -1,6 +1,7 @@
 import { Button } from '@/shared/ui/button';
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from '@/shared/lib/localized';
-import { useLanguage } from '@/shared/i18n/useText';
+import { useLanguage, useText } from '@/shared/i18n/useText';
+import { TRANSLATION_COVERAGE_NOTE } from '@/shared/i18n/translationCoverage';
 
 /**
  * The first screen of joining: the language the study is shown in,
@@ -10,6 +11,7 @@ import { useLanguage } from '@/shared/i18n/useText';
  */
 export const LanguageChooser = ({ onChosen }: { onChosen: (language: Language) => void }) => {
   const { language, chosen, choose } = useLanguage();
+  const t = useText();
   return (
     <div className="space-y-4">
       <p className="text-center text-sm text-muted-foreground">
@@ -32,6 +34,7 @@ export const LanguageChooser = ({ onChosen }: { onChosen: (language: Language) =
           </Button>
         ))}
       </div>
+      <p className="text-center text-xs text-muted-foreground">{t(TRANSLATION_COVERAGE_NOTE)}</p>
     </div>
   );
 };

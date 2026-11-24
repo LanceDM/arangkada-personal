@@ -19,7 +19,7 @@ import { BoardChip as Chip, BoardHud, GameScreen, StepControls } from './boardCo
 import { useListScroll, usePlayback } from './useBoardStepping';
 import { FsmBoard } from './FsmBoard';
 import { boardMove, boardProgress, type BoardMove, type BoardProgress } from './fsmBoardMap';
-import { durationLabel, offsetLabel, stateLabel, thetaLabel } from './replayFormat';
+import { durationLabel, offsetLabel, stateLabel } from './replayFormat';
 
 const MOVE_NOTE: Record<BoardMove['kind'], string | null> = {
   road: null,
@@ -64,7 +64,6 @@ const StepCard = ({
               {step.count > 1 && <Chip label="folded" value={`×${step.count} over ${durationLabel(step.lastAt - step.firstAt)}`} />}
               <Chip label="stayed" value={step.dwellMs === null ? 'to the end' : durationLabel(step.dwellMs)} />
               <Chip label="skill" value={step.competency === 'unassigned' ? 'none yet' : getCompetencyLabel(step.competency)} />
-              <Chip label="approach scale θ" value={thetaLabel(step.approachScale)} />
             </div>
             {note && <p className="mt-2 text-xs text-[#9AA3BF]">{note}</p>}
           </>

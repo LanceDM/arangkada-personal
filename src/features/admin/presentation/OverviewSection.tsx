@@ -74,7 +74,7 @@ const Stages = ({ stages, participants }: { stages: PilotOverview['stages']; par
 const Places = ({ places }: { places: PilotOverview['places'] }) => {
   const most = Math.max(1, ...places.map(entry => entry.participants));
   return (
-    <Panel title="Where the next Continue takes each participant" description={`The study's participants in the course: the tutorial, Levels 1–${STUDY_LAST_LEVEL} (the study's scope) or the Final Mission.`}>
+    <Panel title="Where the next Continue takes each participant" description={`The study's participants in the course: the tutorial, Levels 1–${STUDY_LAST_LEVEL} or the Final Mission.`}>
       {places.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nobody is in the course yet.</p>
       ) : (
@@ -112,8 +112,7 @@ const HealthPanel = ({ records }: { records: OverviewRecords }) => {
       }
       description={
         <>
-          The export's own flags, read from every enrolled participant's attempts and the three records beside each. A refresh reads only
-          what was saved since.{status && <span className="block pt-1 text-foreground/80">{status}</span>}
+          Checks that every participant's drives were saved completely. A refresh reads only what was saved since.{status && <span className="block pt-1 text-foreground/80">{status}</span>}
         </>
       }
       actions={
@@ -162,7 +161,7 @@ const HealthPanel = ({ records }: { records: OverviewRecords }) => {
                   <TableCell className="whitespace-nowrap align-top">
                     <div className="flex items-center gap-1.5">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                      <span className="font-mono text-xs">{issue.id}</span>
+                      <span className="text-xs font-medium">{issue.label}</span>
                     </div>
                     <Badge variant="outline" className="mt-1 text-[10px]">
                       {KIND_LABEL[issue.kind]}
@@ -194,7 +193,7 @@ export const OverviewSection = ({ overview, poolLoading, poolError, records }: O
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile icon={Users} label="Study participants" value={overview.participants} hint={`${cohorts.dryrun} dry run, ${cohorts.test} test accounts apart`} />
+            <StatTile icon={Users} label="Study participants" value={overview.participants} hint={`Not counting ${cohorts.dryrun} dry-run and ${cohorts.test} test accounts`} />
             <StatTile icon={UserPlus} label="Joined today" value={study.enrolledToday} hint={`${study.activeNow} active in the last 15 min`} />
             <StatTile icon={PlayCircle} label="In the course" value={study.inCourse} hint={`The tutorial, Levels 1–${STUDY_LAST_LEVEL} or the Final Mission`} />
             <StatTile icon={ClipboardCheck} label="Finished" value={study.done} hint={`${study.withdrawn} withdrawn`} />

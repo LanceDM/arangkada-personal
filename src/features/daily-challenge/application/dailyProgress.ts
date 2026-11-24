@@ -29,12 +29,13 @@ export const migrateGuestDailyProgress = async (uid: string): Promise<void> => {
   await remote.saveStreak(uid, { ...guestStreak, updatedAt: Date.now() });
   await Promise.all(
     Object.entries(guestAnswers).map(([dateKey, answer]) => {
-      const scenario = getDailyScenarioForDateKey(dateKey);
+      // An answer saved since the bank names its item; an older one, a bundled scenario.
+      const legacy = answer.itemId === undefined ? getDailyScenarioForDateKey(dateKey) : null;
       return remote.saveAttempt(uid, {
         date: dateKey,
-        scenarioId: scenario.id,
+        scenarioId: answer.itemId ?? legacy!.id,
         selectedIndex: answer.selectedIndex,
-        correct: scenario.choices[answer.selectedIndex]?.correct ?? false,
+        correct: answer.correct ?? legacy?.choices[answer.selectedIndex]?.correct ?? false,
         timestamp: Date.now(),
       });
     })
