@@ -94,24 +94,41 @@ vr.to_csv(RESULTS / "4_1_q_vs_rule.csv", index=False)
 
 # --- figure: Q over updates for states with a choice ------------------------
 states = [s for s in ORDER if len(series[s]) > 1]
-fig, axes = plt.subplots(2, (len(states) + 1) // 2, figsize=(13, 6.2), dpi=200, sharey=True)
+fig, axes = plt.subplots(2, (len(states) + 1) // 2, figsize=(13, 6.6), dpi=200, sharey=True)
 colors = {"none": "#223864", "practice": "#C8102E", "review": "#E0A800"}
+lo_all = min(v for s in states for pts in series[s].values() for _, v in pts)
 for ax, s in zip(axes.flat, states):
-    for a, pts in series[s].items():
-        xs, ys = zip(*pts)
+    for a in ACTIONS:
+        if a not in series[s]:
+            continue
+        xs, ys = zip(*series[s][a])
         ax.plot(xs, ys, label=a, color=colors[a], lw=1.6)
     ax.set_title(f"{s} ({n_state[s]} updates)", fontsize=10)
-    ax.set_ylim(0, 1.05)
+    ax.set_ylim(min(0, lo_all - 0.05), 1.05)
     ax.grid(color="#dddddd", lw=0.6)
     ax.tick_params(labelsize=8)
-for ax in list(axes.flat)[len(states):]:
-    ax.axis("off")
+    if n_state[s] < 15:
+        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+    ax.legend(frameon=True, framealpha=0.9, edgecolor="#cccccc", fontsize=7.5, loc="lower right",
+              handlelength=1.4, borderpad=0.4, labelspacing=0.25)
+# use the empty panel as a key
 from matplotlib.lines import Line2D
-fig.legend([Line2D([], [], color=colors[a], lw=2) for a in ACTIONS], ACTIONS,
-           loc="lower right", ncol=3, frameon=False)
+key = list(axes.flat)[len(states)]
+key.axis("off")
+desc = {"none": "none: the competency is done; move on",
+        "practice": "practice: replay its scenarios",
+        "review": "review: its module section, then its scenarios"}
+key.legend([Line2D([], [], color=colors[a], lw=2.5) for a in ACTIONS], [desc[a] for a in ACTIONS],
+           title="Action chosen by Q-learning", title_fontsize=10, fontsize=9, loc="upper left",
+           frameon=True, edgecolor="#cccccc", alignment="left", borderpad=0.8, labelspacing=0.7)
+key.text(0.02, 0.30, "State = BKT mastery level (M1 to M4)\nand whether the drive was passed or failed.\n\n"
+         "A line starts at the first update of that action.\nnone is allowed only after a pass at M2 or\nhigher; review only after a fail.",
+         transform=key.transAxes, fontsize=8.5, va="top", linespacing=1.4)
+for ax in list(axes.flat)[len(states) + 1:]:
+    ax.axis("off")
 fig.supxlabel("Update number within the state")
 fig.supylabel("Q-value")
-fig.tight_layout(rect=(0, 0.03, 1, 1))
+fig.tight_layout()
 fig.savefig(RESULTS / "fig_4_1_q_convergence.png")
 
 # the same, one figure per state (for the paper: one readable chart each)
