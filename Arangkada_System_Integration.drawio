@@ -1,0 +1,112 @@
+<mxfile host="65bd71144e">
+    <diagram name="System Integration" id="0">
+        <mxGraphModel dx="1588" dy="1724" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1650" pageHeight="1080" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="fy" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e8f1eb;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Fisher–Yates Shuffle&lt;/b&gt;&lt;br&gt;randomizes scenarios, quiz and exam items, and answer choices" vertex="1">
+                    <mxGeometry height="140" width="300" x="650" y="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="fy_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="6" vertex="1">
+                    <mxGeometry height="34" width="34" x="634" y="36" as="geometry"/>
+                </mxCell>
+                <mxCell id="route" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#24613c;strokeColor=#1b4a2e;fontColor=#ffffff;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Routing FSM&lt;/b&gt;&lt;br&gt;Pre-Test → Module → Quiz → Drive → Repeat → next level → Mock Exam → Post-Test" vertex="1">
+                    <mxGeometry height="160" width="300" x="40" y="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="route_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="1" vertex="1">
+                    <mxGeometry height="34" width="34" x="34" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="drive" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#24613c;strokeColor=#1b4a2e;fontColor=#ffffff;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Driving FSM&lt;/b&gt;&lt;br&gt;runs the level&#39;s driving scenarios" vertex="1">
+                    <mxGeometry height="160" width="300" x="650" y="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="drive_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="1" vertex="1">
+                    <mxGeometry height="34" width="34" x="634" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="rule" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e8f1eb;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Rule-Based Evaluation&lt;/b&gt;&lt;br&gt;grades each driving decision per competency" vertex="1">
+                    <mxGeometry height="160" width="300" x="1250" y="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="rule_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="2" vertex="1">
+                    <mxGeometry height="34" width="34" x="1234" y="204" as="geometry"/>
+                </mxCell>
+                <mxCell id="bkt" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e8f1eb;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;BKT&lt;/b&gt;&lt;br&gt;one model for each of the 11 competencies; updates P(mastery)" vertex="1">
+                    <mxGeometry height="240" width="300" x="1250" y="510" as="geometry"/>
+                </mxCell>
+                <mxCell id="bkt_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="3" vertex="1">
+                    <mxGeometry height="34" width="34" x="1234" y="494" as="geometry"/>
+                </mxCell>
+                <mxCell id="qs" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e8f1eb;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Q-State&lt;/b&gt;&lt;br&gt;8 states: mastery level (4) × scenario result (passed / failed)" vertex="1">
+                    <mxGeometry height="240" width="300" x="850" y="510" as="geometry"/>
+                </mxCell>
+                <mxCell id="qt" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#24613c;strokeColor=#1b4a2e;fontColor=#ffffff;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Q-Learning (Q-Table)&lt;/b&gt;&lt;br&gt;one table shared by all competencies and learners; chooses among the legal actions" vertex="1">
+                    <mxGeometry height="240" width="300" x="450" y="510" as="geometry"/>
+                </mxCell>
+                <mxCell id="qt_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="4" vertex="1">
+                    <mxGeometry height="34" width="34" x="434" y="494" as="geometry"/>
+                </mxCell>
+                <mxCell id="act" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;align=left;spacingLeft=10;" value="&lt;div style=&#39;text-align:center&#39;&gt;&lt;b style=&#39;font-size:18px&#39;&gt;Action (per competency)&lt;/b&gt;&lt;/div&gt;&lt;br&gt;&lt;b&gt;none&lt;/b&gt;: competency done&lt;br&gt;&lt;br&gt;&lt;b&gt;practice&lt;/b&gt;: repeat drive, new variants&lt;br&gt;&lt;br&gt;&lt;b&gt;review&lt;/b&gt;: module section, then repeat" vertex="1">
+                    <mxGeometry height="240" width="300" x="50" y="510" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e8f1eb;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Short Quiz&lt;/b&gt;&lt;br&gt;answers tagged by competency" vertex="1">
+                    <mxGeometry height="130" width="300" x="1250" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="irt" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#e8f1eb;strokeColor=#24613c;fontColor=#14361f;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;IRT (Rasch)&lt;/b&gt;&lt;br&gt;calibrates items from the pre-test; routes each learner&#39;s post-test block" vertex="1">
+                    <mxGeometry height="130" width="300" x="850" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="irt_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="5" vertex="1">
+                    <mxGeometry height="34" width="34" x="834" y="864" as="geometry"/>
+                </mxCell>
+                <mxCell id="rew" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#fff6e0;strokeColor=#b08a00;fontColor=#4a3a00;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Reward&lt;/b&gt;&lt;br&gt;next attempt&#39;s accuracy − 0.02 per added scenario" vertex="1">
+                    <mxGeometry height="130" width="300" x="450" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="fs" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#f4f4f4;strokeColor=#888888;dashed=1;fontColor=#333333;strokeWidth=2;fontSize=15;fontFamily=Arial;" value="&lt;b style=&#39;font-size:18px&#39;&gt;Cloud Firestore&lt;/b&gt;&lt;br&gt;stores progress, BKT, the Q-table and decision logs" vertex="1">
+                    <mxGeometry height="130" width="300" x="50" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="key_n" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d4a017;strokeColor=#ffffff;strokeWidth=2;fontStyle=1;fontSize=15;fontFamily=Arial;fontColor=#1b1b1b;" value="#" vertex="1">
+                    <mxGeometry height="34" width="34" x="50" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="key" parent="1" style="text;html=1;fontSize=15;fontFamily=Arial;align=left;verticalAlign=middle;" value="the six algorithms of Arangkada" vertex="1">
+                    <mxGeometry height="34" width="300" x="92" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="e0" edge="1" parent="1" source="route" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="drive" value="next activity">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="drive" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="rule" value="driving decisions">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="rule" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="bkt" value="evidence">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="bkt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="qs" value="mastery">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="qs" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="qt" value="state">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="qt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="act" value="action">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" edge="1" parent="1" source="act" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="route" value="route">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" edge="1" parent="1" source="rule" style="edgeStyle=none;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;curved=1;" target="qs" value="passed / failed">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" edge="1" parent="1" source="quiz" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="bkt" value="evidence">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" edge="1" parent="1" source="irt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;" target="bkt" value="pre-test answers">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" edge="1" parent="1" source="fy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;dashed=1;strokeWidth=2.5;" target="drive" value="scenario order">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" edge="1" parent="1" source="fy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#24613c;strokeWidth=3;endArrow=block;endFill=1;fontColor=#24613c;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;dashed=1;strokeWidth=2.5;" target="quiz" value="item and choice order">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e12" edge="1" parent="1" source="rew" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#b08a00;strokeWidth=3;endArrow=block;endFill=1;fontColor=#b08a00;fontStyle=1;fontSize=14;fontFamily=Arial;labelBackgroundColor=#ffffff;dashed=1;" target="qt" value="Q-value update">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
