@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Car, FileText, CalendarDays, Lock, Flame, Star, ChevronRight, Trophy, ShieldAlert } from 'lucide-react';
+import { BarChart3, Car, FileText, CalendarDays, Lock, Flame, Star, ChevronRight, Trophy, ShieldAlert } from 'lucide-react';
 import { isMockExamUnlocked, useProgressStore } from '@/features/progression';
 import { getDailyKey, streakAsOf } from '@/features/daily-challenge';
 import { getDailyStreak, loadGuestStreak, type StreakData } from '@/features/daily-challenge';
@@ -108,6 +108,20 @@ const ModeSelect = () => {
       stars: totalStars,
     },
     {
+      id: 'progress',
+      title: 'Progreso',
+      subtitle: 'My Progress',
+      description: 'Every quiz, drive, exam and test you took, per competency, with your mastery (BKT) and IRT results.',
+      icon: BarChart3,
+      color: 'from-emerald-500/20 to-teal-600/5',
+      borderColor: isLoggedIn ? 'border-emerald-400/40 hover:border-emerald-400/70' : 'border-muted/30',
+      iconColor: isLoggedIn ? 'text-emerald-400' : 'text-muted-foreground',
+      route: '/play/progress',
+      locked: !isLoggedIn,
+      badge: null,
+      stars: 0,
+    },
+    {
       id: 'eksamen',
       title: 'Eksamen Mode',
       subtitle: 'License Mock Exam',
@@ -205,6 +219,13 @@ const ModeSelect = () => {
                     <ChevronRight className="w-10 h-10 text-primary" />
                 )}
                 </div>
+
+                {mode.id === 'progress' && isLocked && (
+                  <div className="absolute bottom-12 left-12 flex items-center gap-2 text-red-400 text-xs font-black uppercase">
+                    <ShieldAlert className="w-4 h-4" />
+                    Sign in to see your progress
+                  </div>
+                )}
 
                 {mode.id === 'eksamen' && isLocked && (
                   <div className="absolute bottom-12 left-12 flex items-center gap-2 text-red-400 text-xs font-black uppercase">

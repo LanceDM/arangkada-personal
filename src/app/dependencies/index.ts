@@ -20,6 +20,7 @@ import { composeStudy } from '@/features/study/composition';
 import { composeAdmin, loadDesignatedRoutingPolicy } from '@/features/admin/composition';
 import { composeDailyChallenge } from '@/features/daily-challenge/composition';
 import { composeMockExam } from '@/features/mock-exam/composition';
+import { composeProgress } from '@/features/progress/composition';
 import { composeProgression } from '@/features/progression/composition';
 import {
   composeDrivingSim,
@@ -50,6 +51,7 @@ composeProgression();
 composeAdmin();
 composeDailyChallenge();
 composeMockExam();
+composeProgress();
 composeAssessment();
 // The study reaches Auth's accounts through its own port, and the
 // course and the tests only through what its order reads of them.

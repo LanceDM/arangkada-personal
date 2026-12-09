@@ -7,9 +7,11 @@ interface MockExamProps {
   onBack: () => void;
   /** Where a weak-area shortcut goes. The exam never navigates on its own. */
   onPractice: (levelId: number) => void;
+  /** Where the full progress report is, when the page has one. */
+  onProgress?: () => void;
 }
 
-export const MockExam = ({ onBack, onPractice }: MockExamProps) => {
+export const MockExam = ({ onBack, onPractice, onProgress }: MockExamProps) => {
   const exam = useMockExam();
 
   if (exam.phase === 'intro') {
@@ -36,6 +38,7 @@ export const MockExam = ({ onBack, onPractice }: MockExamProps) => {
         interpretation={exam.interpretation}
         masteryStatus={exam.masteryStatus}
         onRetake={exam.restart}
+        onProgress={onProgress}
         onPractice={onPractice}
         onBack={onBack}
       />

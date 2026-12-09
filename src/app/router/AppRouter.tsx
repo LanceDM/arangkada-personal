@@ -35,6 +35,7 @@ import VerifyEmail from '@/pages/auth/VerifyEmailPage';
 // not as part of a bundle tidy-up.
 const Learn = lazy(() => import('@/pages/learn/LearnPage'));
 const EksamenMode = lazy(() => import('@/pages/mock-exam/MockExamPage'));
+const Progress = lazy(() => import('@/pages/progress/ProgressPage'));
 const DailyChallenge = lazy(() => import('@/pages/daily-challenge/DailyChallengePage'));
 const Settings = lazy(() => import('@/pages/settings/SettingsPage'));
 const Profile = lazy(() => import('@/pages/profile/ProfilePage'));
@@ -53,6 +54,7 @@ const AdminCourseFlow = lazy(() => import('@/pages/admin/CourseFlowPage'));
 const AdminCourseQLearning = lazy(() => import('@/pages/admin/CourseQLearningPage'));
 const AdminCourseBkt = lazy(() => import('@/pages/admin/CourseBktPage'));
 const AdminPlayers = lazy(() => import('@/pages/admin/PlayersPage'));
+const AdminLearnerProgress = lazy(() => import('@/pages/admin/LearnerProgressPage'));
 const AdminScenarios = lazy(() => import('@/pages/admin/ScenariosPage'));
 const AdminScenarioPlay = lazy(() => import('@/pages/admin/ScenarioPlayPage'));
 // The study's own pages: a participant joins and signs in by username.
@@ -95,6 +97,7 @@ export const AppRouter = () => (
     </Route>
     {lazyRoute('/learn/:levelId', <Learn />)}
     {lazyRoute('/play/eksamen', <EksamenMode />)}
+    {lazyRoute('/play/progress', <Progress />)}
     {lazyRoute('/play/daily', <DailyChallenge />)}
     {lazyRoute('/settings', <Settings />)}
     {/* A study account never reaches it: StudyGate's list does not open it. */}
@@ -115,6 +118,7 @@ export const AppRouter = () => (
       <Route index element={<AdminOverview />} />
       <Route path="pilot" element={<Pilot />} />
       <Route path="players" element={<AdminPlayers />} />
+      <Route path="progress/:uid" element={<AdminLearnerProgress />} />
       <Route path="replay" element={<AdminReplay />} />
       <Route path="irt" element={<AdminIrt />} />
       <Route path="course-flow" element={<AdminCourseFlow />} />

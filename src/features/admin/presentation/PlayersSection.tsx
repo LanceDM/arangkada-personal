@@ -51,10 +51,19 @@ const PlayerDetail = ({ player }: { player: DirectoryPlayer }) => {
         title={player.label}
         description="The account and where it stands in the course."
         actions={
-          <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+          <div className="flex gap-2">
+            {/* The full report: every assessment per competency, with BKT and IRT. */}
+            <a
+              href={`/admin/progress/${encodeURIComponent(player.uid)}`}
+              className="inline-flex h-9 items-center rounded-md border border-input px-3 text-xs font-medium hover:bg-accent hover:text-accent-foreground"
+            >
+              Progress report
+            </a>
+            <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
         }
       >
         <dl className="grid gap-x-6 gap-y-3 text-xs sm:grid-cols-2 lg:grid-cols-3">

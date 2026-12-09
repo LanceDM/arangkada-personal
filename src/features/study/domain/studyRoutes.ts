@@ -73,6 +73,8 @@ const under = (path: string, root: string) => path === root || path.startsWith(`
 export const studyAccountMayVisit = (stage: StudyStage | null, path: string): boolean => {
   if (under(path, STUDY_HOME) || under(path, '/settings') || under(path, '/auth')) return true;
   if (stage === null || stage === 'withdrawn') return false;
+  // The learner's own progress report: reads only, open at every stage once enrolled.
+  if (under(path, '/play/progress')) return true;
   if (under(path, '/play/pre-test')) return stage === 'pre-test';
   if (under(path, '/play/post-test')) return stage === 'post-test';
   if (under(path, '/play/story')) {

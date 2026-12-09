@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Gauge, LogOut, User } from 'lucide-react';
+import { BarChart3, Gauge, LogOut, User } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import ThemeToggle from './ThemeToggle';
 import { accountLabel, signOut, useAuthModal, useAuthSession } from '@/features/auth';
@@ -39,6 +39,11 @@ const Header = () => {
         ) : isLoggedIn ? (
           /* ── LOGGED IN STATE ── */
           <div className="flex items-center gap-2">
+            {/* The learner's own progress report, open to every signed-in account, study ones included. */}
+            <Button variant="ghost" size="sm" onClick={() => navigate('/play/progress')} className="text-muted-foreground hover:text-foreground" aria-label="My progress">
+              <BarChart3 className="w-4 h-4 sm:mr-1" />
+              <span className="hidden sm:inline">Progress</span>
+            </Button>
             {/* USER BUTTON: the profile, or Settings for a study account (StudyGate keeps it off /profile) */}
             <button
               onClick={() => navigate(studyAccount ? '/settings' : '/profile')}

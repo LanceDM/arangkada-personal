@@ -32,6 +32,7 @@ export const FEATURES = [
   'driving-sim',
   'daily-challenge',
   'mock-exam',
+  'progress',
   'assessment',
   'study',
   'admin',

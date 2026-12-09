@@ -37,6 +37,7 @@ const MockExamPage = () => {
       // straight into a briefing: the map is what enforces the unlock ladder,
       // and a suggested level is not necessarily one the player has reached.
       onPractice={() => navigate('/play/story')}
+      onProgress={() => navigate('/play/progress')}
     />
   );
 };

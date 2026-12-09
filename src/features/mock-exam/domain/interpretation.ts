@@ -24,13 +24,12 @@
 import type { DrivingCompetency } from '@/domain/learner/competency';
 import { getCompetencyLabel } from '@/domain/learner/profile';
 import { MASTERY_CUTOFFS, masteryLevel, type MasteryLevel } from '@/domain/competencyRouting/mastery';
+import { priorityFor, raschProbability, type PriorityTag, type TagReason } from '@/domain/learner/priorityTag';
 import type { ExamQuestion } from './questionBank';
 import { COMPETENCY_TO_LEVEL } from './grading';
 
-/** Rasch (1PL): the chance a learner of ability theta answers an item of difficulty b. */
-const raschProbability = (theta: number, b: number): number => 1 / (1 + Math.exp(-(theta - b)));
-
-export type PriorityTag = 'major' | 'minor' | 'neutral';
+export type { PriorityTag, TagReason } from '@/domain/learner/priorityTag';
+export { REASON_TEXT, TAG_TEXT } from '@/domain/learner/priorityTag';
 
 /** A competency's mastery as the learner's BKT record holds it. */
 export interface CompetencyMastery {
@@ -61,14 +60,6 @@ export interface MissedItem {
   /** Expected to be answered correctly (difficulty below ability); null without IRT. */
   unexpected: boolean | null;
 }
-
-export type TagReason =
-  | 'low-mastery'
-  | 'unexpected-miss'
-  | 'developing-mastery'
-  | 'missed-items'
-  | 'mastered-no-miss'
-  | 'no-miss';
 
 export interface CompetencyInterpretation {
   competency: DrivingCompetency;
@@ -102,19 +93,8 @@ const TAG_ORDER: Record<PriorityTag, number> = { major: 0, minor: 1, neutral: 2 
 export const priorityTag = (
   mastery: CompetencyMastery | null,
   missed: readonly MissedItem[]
-): { tag: PriorityTag; reasons: TagReason[] } => {
-  const p = mastery?.p ?? null;
-  const reasons: TagReason[] = [];
-  if (p !== null && p < MASTERY_CUTOFFS.developing) reasons.push('low-mastery');
-  if (missed.some(m => m.unexpected === true)) reasons.push('unexpected-miss');
-  if (reasons.length) return { tag: 'major', reasons };
-
-  if (p !== null && p < MASTERY_CUTOFFS.connecting) reasons.push('developing-mastery');
-  if (missed.length) reasons.push('missed-items');
-  if (reasons.length) return { tag: 'minor', reasons };
-
-  return { tag: 'neutral', reasons: [p !== null ? 'mastered-no-miss' : 'no-miss'] };
-};
+): { tag: PriorityTag; reasons: TagReason[] } =>
+  priorityFor(mastery?.p ?? null, missed.length, missed.some(m => m.unexpected === true));
 
 export const interpretExam = (
   questions: readonly ExamQuestion[],
@@ -199,20 +179,4 @@ export const masteryFromProfile = (
     if (v && Number.isFinite(v.p)) out[c] = { p: v.p, level: v.level ?? masteryLevel(v.p) };
   }
   return Object.keys(out).length ? out : null;
-};
-
-/** What a reason means, in the learner's words. */
-export const REASON_TEXT: Record<TagReason, string> = {
-  'low-mastery': 'Your mastery of this competency is still low (below 0.50).',
-  'unexpected-miss': 'You missed an item that was easy for your level, a sign of a real gap.',
-  'developing-mastery': 'Your mastery is still developing (0.50 to 0.79).',
-  'missed-items': 'You missed some items in this competency.',
-  'mastered-no-miss': 'Strong mastery and no misses.',
-  'no-miss': 'No misses in this sitting.',
-};
-
-export const TAG_TEXT: Record<PriorityTag, { label: string; advice: string }> = {
-  major: { label: 'Major', advice: 'Review first' },
-  minor: { label: 'Minor', advice: 'Practise further' },
-  neutral: { label: 'Neutral', advice: 'No action needed' },
 };

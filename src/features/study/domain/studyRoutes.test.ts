@@ -35,6 +35,12 @@ describe("a participant's paths", () => {
     expect(STAGE_LABELS.levels.en).toBe('Levels 1–6');
   });
 
+  it('open the progress report at every stage once enrolled, never after a withdrawal', () => {
+    for (const stage of STUDY_STAGES) expect(studyAccountMayVisit(stage, '/play/progress'), stage).toBe(true);
+    expect(studyAccountMayVisit('withdrawn', '/play/progress')).toBe(false);
+    expect(studyAccountMayVisit(null, '/play/progress')).toBe(false);
+  });
+
   it('never include the Mock Exam, the Daily Challenge, the lesson reader, the mode menu or the admin area', () => {
     for (const path of ['/', '/play', '/play/eksamen', '/play/daily', '/learn/3', '/admin', '/admin/pilot', '/play/storyline']) {
       for (const stage of STUDY_STAGES) expect(studyAccountMayVisit(stage, path), `${stage} ${path}`).toBe(false);

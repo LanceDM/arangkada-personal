@@ -14,6 +14,8 @@ interface ExamResultsProps {
   interpretation: ExamInterpretation;
   masteryStatus: MasteryStatus;
   onRetake: () => void;
+  /** Opens the full progress report, when the page offers one. */
+  onProgress?: () => void;
   onPractice: (levelId: number) => void;
   onBack: () => void;
 }
@@ -26,6 +28,7 @@ export const ExamResults = ({
   interpretation,
   masteryStatus,
   onRetake,
+  onProgress,
   onPractice,
   onBack,
 }: ExamResultsProps) => (
@@ -84,6 +87,11 @@ export const ExamResults = ({
       )}
 
       <div className="flex flex-col gap-3 pb-8">
+        {onProgress && (
+          <Button size="lg" variant="outline" className="font-display" onClick={onProgress}>
+            SEE MY FULL PROGRESS REPORT
+          </Button>
+        )}
         <Button size="lg" className="font-display" onClick={onRetake}>
           <RotateCcw className="w-4 h-4 mr-2" /> RETAKE EXAM
         </Button>
