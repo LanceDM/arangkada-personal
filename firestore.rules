@@ -1040,6 +1040,17 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // The learner's own row of the Rasch analysis (`irt_reports/current`),
+      // reshaped for them to read: ability before and after with its error,
+      // and the calibrated difficulties per competency, without item ids.
+      // Written only by the developers with the service account
+      // (scripts/publishLearnerIrt.ts), so no client, an admin included,
+      // can change a result.
+      match /irtResult/{docId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
+
       // The account's own pointer to its participant code, written
       // once, in the write that enrols it, which checks both records.
       // The participant's steps in the study's order (amendment 1), each

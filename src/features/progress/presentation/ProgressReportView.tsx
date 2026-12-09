@@ -4,7 +4,7 @@
  * account's, with the test sittings and the Rasch analysis besides.
  */
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Gauge, ListChecks, RefreshCw, Sigma, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronRight, ClipboardList, Gauge, ListChecks, RefreshCw, Sigma, TrendingUp } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/cn';
 import { MASTERY_DESCRIPTORS } from '@/domain/competencyRouting/mastery';
@@ -21,6 +21,10 @@ import {
   type ProgressReport,
   type Tally,
 } from '../domain/progressReport';
+import type { IrtInterpretation } from '../domain/irtInterpretation';
+import type { IrtAvailability } from '../domain/progressSummary';
+import { IrtLearnerPanel } from './IrtLearnerPanel';
+import { ProgressSummaryCard } from './ProgressSummaryCard';
 import { TrajectoryChart } from './TrajectoryChart';
 
 const TAG_STYLE: Record<PriorityTag, string> = {
@@ -208,29 +212,24 @@ const ActivityRow = ({ activity, competency, audience }: { activity: Activity; c
   );
 };
 
-const IrtPanel = ({ report }: { report: ProgressReport }) => {
-  const { irt } = report;
-  const person = irt.person;
+const IrtPanel = ({ report, irt, availability }: { report: ProgressReport; irt: IrtInterpretation | null; availability: IrtAvailability }) => {
+  const { irt: status } = report;
+  const person = status.person;
+  const learner = status.audience === 'learner';
   return (
-    <div className="rounded-xl border border-border bg-card p-4 space-y-2 text-sm">
+    <div className="rounded-xl border border-border bg-card p-4 space-y-4 text-sm">
       <p>
-        Pre-test: <span className="font-semibold">{irt.preStatus ?? 'not taken'}</span> · Post-test:{' '}
-        <span className="font-semibold">{irt.postStatus ?? 'not taken'}</span>
-        {irt.postBlock && (
+        Pre-test: <span className="font-semibold">{status.preStatus ?? 'not taken'}</span> · Post-test:{' '}
+        <span className="font-semibold">{status.postStatus ?? 'not taken'}</span>
+        {status.postBlock && (
           <>
             {' '}
-            · IRT routed the post-test to the <span className="font-semibold">{irt.postBlock}</span> block
-            {irt.routingScore !== null ? ` (routing-block score ${irt.routingScore})` : ''}
+            · IRT routed the post-test to the <span className="font-semibold">{status.postBlock}</span> block
+            {status.routingScore !== null ? ` (routing-block score ${status.routingScore})` : ''}
           </>
         )}
       </p>
-      {irt.audience === 'learner' && (
-        <p className="text-xs text-muted-foreground">
-          The post-test starts with a routing block; IRT (the Rasch model) uses your score on it to give you the easy, medium or hard second block that
-          measures your ability most precisely. Your ability estimates are part of the study's analysis and are shown to the research team.
-        </p>
-      )}
-      {irt.audience === 'admin' &&
+      {!learner &&
         (person ? (
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
             <div>
@@ -259,12 +258,26 @@ const IrtPanel = ({ report }: { report: ProgressReport }) => {
         ) : (
           <p className="text-xs text-muted-foreground">This account has no row in the published Rasch analysis (no study code, or not yet analysed).</p>
         ))}
+      {irt ? (
+        <>
+          {!learner && <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">What the learner sees</p>}
+          <IrtLearnerPanel irt={irt} block={status.postBlock} audience={status.audience} />
+        </>
+      ) : learner ? (
+        <p className="text-xs text-muted-foreground">
+          {availability === 'not-published' && status.preStatus
+            ? 'Your IRT result has not been published yet. The research team publishes it once the tests are scored with the Rasch model. '
+            : ''}
+          The post-test starts with a routing block; IRT (the Rasch model) uses your score on it to give you the easy, medium or hard second block that
+          measures your ability most precisely.
+        </p>
+      ) : null}
     </div>
   );
 };
 
 export const ProgressReportView = ({ uid, audience, heading }: { uid: string | null; audience: Audience; heading?: string }) => {
-  const { report, loading, error, unavailable, refresh } = useProgressReport(uid, audience);
+  const { report, irt, irtAvailability, summary, loading, error, unavailable, refresh } = useProgressReport(uid, audience);
   const [kind, setKind] = useState<ActivityKind | 'all'>('all');
   const [competency, setCompetency] = useState<string>('all');
 
@@ -313,6 +326,16 @@ export const ProgressReportView = ({ uid, audience, heading }: { uid: string | n
             <Tile label="Assessments" value={String(report.activities.length)} hint={kindsTaken.map(k => `${report.counts[k]} ${ACTIVITY_LABEL[k].toLowerCase()}`).join(', ') || 'none yet'} />
             <Tile label="Last activity" value={report.lastActivityAt ? new Date(report.lastActivityAt).toLocaleDateString() : '–'} />
           </div>
+
+          {summary && (
+            <Section
+              icon={ClipboardList}
+              title="Summary"
+              description="Every interpretation on this page side by side: course mastery (BKT), the knowledge level (IRT), the scores, and where they agree or not."
+            >
+              <ProgressSummaryCard summary={summary} />
+            </Section>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">Show:</span>
@@ -368,8 +391,8 @@ export const ProgressReportView = ({ uid, audience, heading }: { uid: string | n
             </ul>
           </Section>
 
-          <Section icon={Sigma} title="IRT" description="The pre-test and post-test, scored with the Rasch model.">
-            <IrtPanel report={report} />
+          <Section icon={Sigma} title="Knowledge level (IRT)" description="The pre-test and post-test, scored with the Rasch model.">
+            <IrtPanel report={report} irt={irt} availability={irtAvailability} />
           </Section>
 
           <p className="flex items-center gap-1 text-xs text-muted-foreground">

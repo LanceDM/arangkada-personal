@@ -6,13 +6,18 @@
  * `course/preTestSeed`, `examAttempts`, `testStatus/{pre|post}`, and the quiz
  * bank's quiz items for the mock exam's competencies. An admin also reads
  * `testSittings/{pre|post}`, the account's study code (`study/enrolment`) and
- * the published Rasch analysis (`irt_reports/current`).
+ * the published Rasch analysis (`irt_reports/current`). A learner reads their
+ * own IRT result instead, `users/{uid}/irtResult/summary`, once the developers
+ * publish it; until then (the document missing, or the rule for it not yet
+ * deployed) the report says it is not published yet.
  *
  * Each group is read on its own: one that fails is reported and left empty,
  * and the rest of the report still shows.
  */
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/shared/infrastructure/firebase/client';
+import { readIrtReport } from '@/domain/assessment/irtReport';
+import { LEARNER_IRT_COLLECTION, LEARNER_IRT_DOC_ID, learnerIrtOf, readLearnerIrt, type LearnerIrtDoc } from '@/domain/assessment/learnerIrt';
 import type { ProgressRecords, ProgressRepository } from '@/features/progress/application/ports';
 import type {
   Audience,
@@ -142,17 +147,42 @@ const testSitting = (data: Data | null): TestSittingRecord | null => {
   };
 };
 
-/** Admin only: the account's study code and its row of the published Rasch analysis, with the items' difficulties. */
+/**
+ * Admin only: the account's study code and its row of the published Rasch
+ * analysis, with the items' difficulties, and the learner's IRT result built
+ * from that row exactly as the developers' script publishes it.
+ */
 const loadIrt = async (uid: string) => {
-  const [enrolment, report] = await Promise.all([readDoc(uid, 'study', 'enrolment'), getDoc(doc(db, 'irt_reports', 'current'))]);
+  const [enrolment, snapshot] = await Promise.all([readDoc(uid, 'study', 'enrolment'), getDoc(doc(db, 'irt_reports', 'current'))]);
   const code = str(enrolment?.code);
-  const data = report.exists() ? (report.data() as Data) : null;
+  const data = snapshot.exists() ? (snapshot.data() as Data) : null;
   const persons = Array.isArray(data?.persons) ? (data!.persons as IrtPersonRecord[]) : [];
   const items = Array.isArray(data?.items) ? (data!.items as { itemId: string; difficulty: number | null }[]) : [];
+  const person = code ? persons.find(p => p.playerCode === code) ?? null : null;
+  const report = readIrtReport(data);
+  const learnerIrt: LearnerIrtDoc | null = report && person ? learnerIrtOf(report, person, report.generatedAt) : null;
   return {
-    person: code ? persons.find(p => p.playerCode === code) ?? null : null,
+    person,
     itemDifficulty: new Map(items.filter(i => typeof i.difficulty === 'number').map(i => [i.itemId, i.difficulty as number])),
+    learnerIrt,
   };
+};
+
+const isPermissionDenied = (failure: unknown) =>
+  !!failure && typeof failure === 'object' && 'code' in failure && (failure as { code: unknown }).code === 'permission-denied';
+
+/**
+ * A learner's own IRT result. Missing until the developers publish it; a
+ * permission error means the rule that lets them read it is not deployed
+ * yet, which is the same thing to the learner.
+ */
+const loadOwnIrt = async (uid: string): Promise<{ doc: LearnerIrtDoc | null; denied: boolean }> => {
+  try {
+    return { doc: readLearnerIrt(await readDoc(uid, LEARNER_IRT_COLLECTION, LEARNER_IRT_DOC_ID)), denied: false };
+  } catch (failure) {
+    if (isPermissionDenied(failure)) return { doc: null, denied: true };
+    throw failure;
+  }
 };
 
 export const firebaseProgressRepository: ProgressRepository = {
@@ -168,7 +198,7 @@ export const firebaseProgressRepository: ProgressRepository = {
       }
     };
 
-    const [profile, updates, drives, quizzes, preTestSeed, mockExams, pre, post] = await Promise.all([
+    const [profile, updates, drives, quizzes, preTestSeed, mockExams, pre, post, ownIrt] = await Promise.all([
       settle('BKT mastery', () => loadProfile(uid), null),
       settle('BKT history', () => loadUpdates(uid), [] as BktUpdateRecord[]),
       settle('drives', () => loadDrives(uid), [] as DriveRecord[]),
@@ -177,6 +207,9 @@ export const firebaseProgressRepository: ProgressRepository = {
       settle('mock exams', () => loadMockExams(uid), [] as MockExamRecord[]),
       settle('pre-test status', async () => testStatus(await readDoc(uid, 'testStatus', 'pre')), null),
       settle('post-test status', async () => testStatus(await readDoc(uid, 'testStatus', 'post')), null),
+      audience === 'admin'
+        ? Promise.resolve({ doc: null, denied: false })
+        : settle('IRT result', () => loadOwnIrt(uid), { doc: null as LearnerIrtDoc | null, denied: false }),
     ]);
 
     const itemCompetency = mockExams.length
@@ -184,13 +217,17 @@ export const firebaseProgressRepository: ProgressRepository = {
       : new Map<string, string>();
 
     if (audience !== 'admin') {
-      return { input: { profile, updates, drives, quizzes, preTestSeed, mockExams, itemCompetency, tests: { pre, post } }, unavailable };
+      return {
+        input: { profile, updates, drives, quizzes, preTestSeed, mockExams, itemCompetency, tests: { pre, post } },
+        irt: { doc: ownIrt.doc, availability: ownIrt.doc ? 'ready' : 'not-published' },
+        unavailable,
+      };
     }
 
     const [sittingPre, sittingPost, irt] = await Promise.all([
       settle('pre-test sitting', async () => testSitting(await readDoc(uid, 'testSittings', 'pre')), null),
       settle('post-test sitting', async () => testSitting(await readDoc(uid, 'testSittings', 'post')), null),
-      settle('IRT analysis', () => loadIrt(uid), { person: null, itemDifficulty: new Map<string, number>() }),
+      settle('IRT analysis', () => loadIrt(uid), { person: null, itemDifficulty: new Map<string, number>(), learnerIrt: null as LearnerIrtDoc | null }),
     ]);
     return {
       input: {
@@ -206,6 +243,7 @@ export const firebaseProgressRepository: ProgressRepository = {
         irtPerson: irt.person,
         itemDifficulty: irt.itemDifficulty,
       },
+      irt: { doc: irt.learnerIrt, availability: irt.learnerIrt ? 'ready' : 'not-analysed' },
       unavailable,
     };
   },
