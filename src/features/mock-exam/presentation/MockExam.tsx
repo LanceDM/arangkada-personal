@@ -33,6 +33,8 @@ export const MockExam = ({ onBack, onPractice }: MockExamProps) => {
         score={exam.score}
         passed={exam.passed}
         weakAreas={exam.weakAreas}
+        interpretation={exam.interpretation}
+        masteryStatus={exam.masteryStatus}
         onRetake={exam.restart}
         onPractice={onPractice}
         onBack={onBack}

@@ -1,13 +1,18 @@
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ListChecks, RotateCcw } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { MASTERY_DESCRIPTORS } from '@/domain/competencyRouting/mastery';
+import type { MasteryStatus } from '../application/useMockExam';
 import type { ExamQuestion } from '../domain/questionBank';
 import { COMPETENCY_TO_LEVEL, type WeakArea } from '../domain/grading';
+import { REASON_TEXT, TAG_TEXT, type ExamInterpretation, type PriorityTag } from '../domain/interpretation';
 
 interface ExamResultsProps {
   questions: ExamQuestion[];
   score: number;
   passed: boolean;
   weakAreas: WeakArea[];
+  interpretation: ExamInterpretation;
+  masteryStatus: MasteryStatus;
   onRetake: () => void;
   onPractice: (levelId: number) => void;
   onBack: () => void;
@@ -18,6 +23,8 @@ export const ExamResults = ({
   score,
   passed,
   weakAreas,
+  interpretation,
+  masteryStatus,
   onRetake,
   onPractice,
   onBack,
@@ -40,7 +47,9 @@ export const ExamResults = ({
         </div>
       </div>
 
-      {weakAreas.length > 0 && (
+      <CompetencyInterpretation interpretation={interpretation} masteryStatus={masteryStatus} onPractice={onPractice} />
+
+      {interpretation.rows.length === 0 && weakAreas.length > 0 && (
         <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2 font-display text-sm font-bold">
             <AlertTriangle className="w-4 h-4 text-signal-amber" />
@@ -85,3 +94,106 @@ export const ExamResults = ({
     </div>
   </div>
 );
+
+const TAG_STYLE: Record<PriorityTag, string> = {
+  major: 'bg-destructive/15 text-destructive border-destructive/40',
+  minor: 'bg-signal-amber/15 text-signal-amber border-signal-amber/40',
+  neutral: 'bg-accent/15 text-accent border-accent/40',
+};
+
+const SOURCE_TEXT: Record<MasteryStatus, string> = {
+  idle: '',
+  loading: 'Reading your mastery from the course...',
+  loaded: 'Based on your answers in this sitting and your mastery from the course (BKT).',
+  none: 'Based on your answers in this sitting. Your course mastery will be added once you have played the levels.',
+  unavailable: 'Based on your answers in this sitting. Sign in to include your mastery from the course.',
+};
+
+interface InterpretationProps {
+  interpretation: ExamInterpretation;
+  masteryStatus: MasteryStatus;
+  onPractice: (levelId: number) => void;
+}
+
+/** Per-competency results: a priority tag, why, and the missed items to look at. */
+const CompetencyInterpretation = ({ interpretation, masteryStatus, onPractice }: InterpretationProps) => {
+  const { rows } = interpretation;
+  if (rows.length === 0) return null;
+  const counts = { major: 0, minor: 0, neutral: 0 };
+  rows.forEach(r => (counts[r.tag] += 1));
+
+  return (
+    <section className="bg-card border border-border rounded-2xl p-6 space-y-4" aria-labelledby="by-competency">
+      <div className="space-y-1">
+        <h2 id="by-competency" className="flex items-center gap-2 font-display text-sm font-bold">
+          <ListChecks className="w-4 h-4" /> YOUR RESULTS BY COMPETENCY
+        </h2>
+        <p className="text-xs text-muted-foreground">{SOURCE_TEXT[masteryStatus]}</p>
+        <div className="flex flex-wrap gap-2 pt-1 text-xs">
+          {(['major', 'minor', 'neutral'] as const).map(tag => (
+            <span key={tag} className={`rounded-full border px-2 py-0.5 ${TAG_STYLE[tag]}`}>
+              {counts[tag]} {TAG_TEXT[tag].label} · {TAG_TEXT[tag].advice}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <ul className="space-y-3">
+        {rows.map(row => {
+          const levelId = COMPETENCY_TO_LEVEL[row.competency];
+          return (
+            <li key={row.competency} className="rounded-xl border border-border p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{row.label}</span>
+                <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${TAG_STYLE[row.tag]}`}>
+                  {TAG_TEXT[row.tag].label} · {TAG_TEXT[row.tag].advice}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span>
+                  {row.correct}/{row.total} correct
+                </span>
+                {row.mastery && (
+                  <span>
+                    Mastery: {MASTERY_DESCRIPTORS[row.mastery.level]} ({row.mastery.p.toFixed(2)})
+                  </span>
+                )}
+              </div>
+              <ul className="text-xs space-y-0.5">
+                {row.reasons.map(reason => (
+                  <li key={reason}>{REASON_TEXT[reason]}</li>
+                ))}
+                {row.disagrees && (
+                  <li className="text-signal-amber">
+                    Your course mastery is high, but you missed half or more here. Worth a second look.
+                  </li>
+                )}
+              </ul>
+              {row.missed.length > 0 && (
+                <details className="text-xs">
+                  <summary className="cursor-pointer text-muted-foreground">
+                    {row.missed.length} missed item{row.missed.length > 1 ? 's' : ''}
+                    {interpretation.usedIrt ? ', easiest first' : ''}
+                  </summary>
+                  <ul className="mt-2 space-y-1">
+                    {row.missed.map(item => (
+                      <li key={item.itemId}>
+                        Q{item.position}. {item.question}
+                        {item.unexpected && <span className="ml-1 text-destructive">(expected correct)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {row.tag !== 'neutral' && levelId !== undefined && (
+                <Button variant="ghost" size="sm" className="text-xs" onClick={() => onPractice(levelId)}>
+                  Practice Level {levelId} →
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
