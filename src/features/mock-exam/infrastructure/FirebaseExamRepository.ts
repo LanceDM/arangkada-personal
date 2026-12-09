@@ -15,6 +15,7 @@ const toExamQuestion = (item: QuizItemDoc): ExamQuestion | null => {
     choices: item.options,
     correctIndex: item.correctIndex,
     level,
+    competency: item.competency,
     lawCitation: lawPartOf(item.source),
     ...(item.image ? { image: item.image } : {}),
   };

@@ -41,6 +41,8 @@ export const MockExam = ({ onBack, onPractice, onEvent }: MockExamProps) => {
         score={exam.score}
         passed={exam.passed}
         weakAreas={exam.weakAreas}
+        interpretation={exam.interpretation}
+        masteryStatus={exam.masteryStatus}
         onRetake={() => {
           onEvent?.('mock_exam_retake');
           exam.restart();

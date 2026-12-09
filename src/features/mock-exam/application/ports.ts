@@ -5,6 +5,7 @@
  */
 import type { ExamAttempt } from '@/features/mock-exam/domain/examAttempt';
 import type { ExamQuestion } from '@/features/mock-exam/domain/examItems';
+import type { MasteryByCompetency } from '@/features/mock-exam/domain/interpretation';
 
 export interface ExamRepository {
   /**
@@ -16,4 +17,12 @@ export interface ExamRepository {
   /** The denormalized best score on the account document, for the admin report. */
   getBestScore(uid: string): Promise<number>;
   saveBestScore(uid: string, bestExamScore: number): Promise<void>;
+}
+
+/**
+ * The learner's own BKT mastery per competency (`users/{uid}/bkt/profile`),
+ * read for the post-exam interpretation. Null when the account has no record yet.
+ */
+export interface MasteryReader {
+  loadMastery(uid: string): Promise<MasteryByCompetency | null>;
 }

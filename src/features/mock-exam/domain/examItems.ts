@@ -9,6 +9,7 @@
  * cannot show a participant a test item early.
  */
 import { QUESTION_BANK, RESERVED_FOR_POST_EXAM, type BankItem } from '@/domain/assessment/questionBank';
+import type { DrivingCompetency } from '@/domain/learner/competency';
 
 export interface ExamQuestion {
   /** The bank's item id, e.g. L5-RW-01. */
@@ -18,6 +19,8 @@ export interface ExamQuestion {
   correctIndex: number;
   /** The level (module) that teaches it, 1 to 11. */
   level: number;
+  /** The competency the item is tagged with, for the per-competency interpretation. */
+  competency?: DrivingCompetency;
   /** The law the item rests on, shown with a wrong answer; empty for a technique item. */
   lawCitation: string;
   image?: string;
@@ -55,6 +58,7 @@ export const fromBankItem = (item: BankItem): ExamQuestion => ({
   choices: item.choices,
   correctIndex: item.answer,
   level: item.stage,
+  competency: item.competency,
   lawCitation: lawPartOf(item.source),
   ...(item.image ? { image: item.image } : {}),
 });

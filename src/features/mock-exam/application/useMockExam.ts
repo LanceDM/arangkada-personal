@@ -11,11 +11,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthSession } from '@/features/auth';
 import { BUNDLED_EXAM_POOL, drawExam, type ExamQuestion } from '../domain/examItems';
 import { EXAM_TIME_SECONDS, getWeakAreas, passingScoreFor, scoreExam, wrongQuestionIds, type WeakArea } from '../domain/grading';
+import { interpretExam, type ExamInterpretation, type MasteryByCompetency } from '../domain/interpretation';
 import { mockExamDeps } from './dependencies';
 
 export type ExamPhase = 'intro' | 'exam' | 'results';
 /** Where this sitting's items came from — shown on the intro card. */
 export type QuestionBankStatus = 'loading' | 'firebase' | 'fallback';
+/** Whether the learner's BKT mastery could be read for the interpretation. */
+export type MasteryStatus = 'idle' | 'loading' | 'loaded' | 'none' | 'unavailable';
 
 export interface MockExamState {
   phase: ExamPhase;
@@ -29,6 +32,9 @@ export interface MockExamState {
   passed: boolean;
   requiredScore: number;
   weakAreas: WeakArea[];
+  /** Per-competency interpretation of the finished sitting (results phase). */
+  interpretation: ExamInterpretation;
+  masteryStatus: MasteryStatus;
   goTo: (index: number) => void;
   answer: (choiceIndex: number) => void;
   start: () => void;
@@ -45,6 +51,8 @@ export const useMockExam = (): MockExamState => {
   const [answers, setAnswers] = useState<(number | null)[]>(() => new Array(questions.length).fill(null));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [timeLeft, setTimeLeft] = useState(EXAM_TIME_SECONDS);
+  const [mastery, setMastery] = useState<MasteryByCompetency | null>(null);
+  const [masteryStatus, setMasteryStatus] = useState<MasteryStatus>('idle');
 
   useEffect(() => {
     let live = true;
@@ -131,6 +139,37 @@ export const useMockExam = (): MockExamState => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  // The learner's BKT mastery, read once per results screen for the interpretation.
+  // A guest, or an account without a BKT record, gets the answers-only version.
+  useEffect(() => {
+    if (phase !== 'results') return;
+    const reader = mockExamDeps().mastery;
+    if (!isLoggedIn || !user || !reader) {
+      setMastery(null);
+      setMasteryStatus('unavailable');
+      return;
+    }
+    let live = true;
+    setMasteryStatus('loading');
+    reader
+      .loadMastery(user.uid)
+      .then(m => {
+        if (!live) return;
+        setMastery(m);
+        setMasteryStatus(m ? 'loaded' : 'none');
+      })
+      .catch(error => {
+        console.error('Could not read BKT mastery for the exam interpretation:', error);
+        if (live) {
+          setMastery(null);
+          setMasteryStatus('unavailable');
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [phase, isLoggedIn, user]);
+
   const reset = useCallback(
     (next: ExamPhase) => {
       const drawn = drawExam(bank, Math.random);
@@ -156,6 +195,11 @@ export const useMockExam = (): MockExamState => {
     passed,
     requiredScore,
     weakAreas: getWeakAreas(questions, answers),
+    // IRT inputs (item difficulties, ability) are not passed yet: the bank's
+    // quiz items have no learner-readable calibration, so the unexpected-miss
+    // check stays off and the tags use mastery and the answers (see interpretation.ts).
+    interpretation: interpretExam(questions, answers, mastery, null),
+    masteryStatus,
     goTo: setCurrentIndex,
     answer: choiceIndex =>
       setAnswers(previous => previous.map((a, i) => (i === currentIndex ? choiceIndex : a))),
