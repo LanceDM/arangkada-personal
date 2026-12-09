@@ -1,0 +1,301 @@
+<meta charset="utf-8">
+<title>Arangkada Q-Table Replay</title>
+<meta name="claude:search" content="An interactive replay of the Arangkada Q-learning log. Drag a slider through 483 episodes to see the eight routing states, as a state-action diagram or as a state machine of the transitions taken,, their 24 possible actions, which 15 are legal, and which 8 the system learned, with each episode's decisions and rewards. Looks like a state machine diagram with a timeline scrubber.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a thesis results tool shown to a panel
+   IDEA the routing state machine itself, replayed from the real log like a transit control board
+   PICTURE the state-to-action diagram, drawn large, lines weighted by visits and the current episode lit
+   COLOUR white ground, dark green ink #14361f, green #24613c for learned, red #b03a2e for the live episode, grey for illegal
+   TYPE Archivo for headings and numerals, system sans for text
+   LAYOUT laptop: diagram left (60%), episode card right; slider bar under the title; phone: title, slider, diagram, card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1612);--ink:light-dark(#14361f,#e3eee6);--mut:light-dark(#5b6b60,#9db0a3);--g:light-dark(#24613c,#5fbf85);--gl:light-dark(#e8f1eb,#1b2a21);--red:light-dark(#b03a2e,#ff7a6b);--line:light-dark(#d9e1dc,#2a3a30);--ill:light-dark(#cfcfcf,#3c4540);--card:light-dark(#f6f9f7,#15201a);--an:light-dark(#8a5cc0,#a57ad8);--ap:light-dark(#1f8a4c,#3fa466);--ar:light-dark(#2f63c8,#5c93e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 32px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-family:Archivo,Arial,sans-serif;font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 14px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:2}
+.bar input[type=range]{flex:1 1 260px;accent-color:var(--g);height:28px}
+.bar input[type=number]{width:5.5em;font:16px Archivo,Arial;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:600 14px system-ui,Arial;border:1px solid var(--g);background:var(--bg);color:var(--g);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button[aria-pressed=true]{background:var(--g);color:var(--bg)}
+.seg{display:flex;gap:0}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.ep{font-family:Archivo,Arial;font-weight:800;font-size:22px;white-space:nowrap}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:16px}
+.fig{position:relative;min-height:520px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.fig.smv{min-height:620px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}
+.card h2{font-family:Archivo,Arial;font-size:19px;margin:0 0 4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;color:var(--mut)}
+.stats b{display:block;font:800 20px Archivo,Arial;color:var(--ink)}
+.step{border-left:4px solid var(--red);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0;font-size:14px}
+.step .t{font-weight:700}
+.step{cursor:pointer}.step.sel{outline:2px solid var(--red);outline-offset:-1px}
+.smbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
+.smbar .sn{font:800 15px Archivo,Arial;white-space:nowrap}
+.smbar button{min-height:36px;padding:4px 10px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 320px}
+.chip{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:3px 9px;background:var(--bg);line-height:1.25}
+.chip small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.chip b{font-size:14px}
+.chip.cur{border-color:var(--red)}.chip.cur small{color:var(--red)}
+.arw{color:var(--mut);font-weight:700}
+.smr{font-size:13px;color:var(--mut);flex-basis:100%}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;background:var(--gl);color:var(--g);margin-left:4px}
+.tag.ex{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.mini{position:relative;height:120px;margin-top:10px}.mini>svg{position:absolute;inset:0;width:100%;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+.key i{display:inline-block;width:26px;height:0;border-top:3px solid var(--g);vertical-align:middle;margin-right:6px}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}td:first-child{white-space:nowrap}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){td.n{white-space:normal}}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.fig{min-height:460px}.fig.smv{min-height:520px}}
+body.wide .wrap{max-width:1600px}body.wide .main{grid-template-columns:minmax(0,1fr)}body.wide .fig{min-height:620px}body.wide .fig.smv{min-height:min(860px,88vh)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="wrap">
+<h1>Q-Table replay: 24 → 15 → 8</h1>
+<p class="sub">Replayed from the real Q-learning log of the 21 participants (483 episodes, 625 decisions). Move the slider to any episode to see the routing table as it stood when that episode ended.</p>
+<div class="bar">
+  <button id="play" aria-label="Play">▶ Play</button>
+  <button id="prev" aria-label="Previous episode">◀</button>
+  <input id="sl" type="range" min="1" max="483" value="300" aria-label="Episode">
+  <button id="next" aria-label="Next episode">▶</button>
+  <label class="ep">Episode <input id="num" type="number" min="1" max="483" value="300"></label>
+  <div class="seg" role="group" aria-label="View">
+    <button data-v="24" aria-pressed="false">24 possible</button><button data-v="15" aria-pressed="false">15 legal</button><button data-v="8" aria-pressed="true">8 learned</button><button data-v="ring" aria-pressed="false">State machine</button><button data-v="sm" aria-pressed="false">Flow</button>
+  </div>
+  <button id="wide" aria-pressed="false" title="Give the diagram the full width">Wide view</button>
+  <label id="onlyL" hidden style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="only" style="width:18px;height:18px;accent-color:var(--g)"> Learned actions only</label>
+</div>
+<div class="main">
+  <div>
+    <div class="smbar" id="smbar" hidden></div>
+    <div class="fig" id="fig"><svg id="sm"></svg></div>
+    <div class="key" id="key"><span><i></i>current leader (learned action)</span><span><i style="border-color:#9fb8a7;border-top-width:2px"></i>legal, not leading</span><span><i style="border-top:2px dashed var(--ill)"></i>illegal (removed by routing rules)</span><span><i style="border-color:var(--red)"></i>this episode's decision</span></div>
+  </div>
+  <div class="card" id="card">
+    <h2 id="h">Loading the log…</h2>
+    <div id="meta" class="sub"></div>
+    <div class="stats" id="stats"></div>
+    <div id="steps"></div>
+    <h2 style="margin-top:14px;font-size:16px">Policy quality so far</h2>
+    <div class="mini"><svg id="mini"></svg></div>
+    <div class="note">Q-values and visits for every pair are in the table below. Estimated value per decision of the policy at each episode, scored with the final Q-values on all 625 logged situations. Dashed red: the fixed rule.</div>
+    <div style="overflow-x:auto"><table id="tbl"></table></div>
+  </div>
+</div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const STATES=['M1-passed','M2-passed','M3-passed','M4-passed','M1-failed','M2-failed','M3-failed','M4-failed'];
+const ACTS=['none','practice','review'];
+const legal=s=>s.endsWith('passed')?(s[1]==='1'?['practice']:['none','practice']):['practice','review'];
+const BY={drive:'repeat drive',quiz:'short quiz',final:'mock exam',post_exam:'post-test'};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,k=300,view='8',timer=null,sub=0;
+const pidx={};
+function leaders(snap){const L={};for(const s of STATES){let best=null;for(const a of legal(s)){const j=pidx[s+'|'+a],q=snap[j][0],v=snap[j][2];if(!best||q>best.q||(q===best.q&&v<best.v))best={a,q,v};}L[s]=best.a;}return L;}
+function draw(){
+  if(!D)return;const svg=$('#sm'),W=svg.clientWidth,H=svg.clientHeight;
+  const snap=D.snaps[k-1],L=leaders(snap),e=D.episodes[k-1];
+  const smv=view==='sm'||view==='ring';$('#key').innerHTML=view==='sm'?KEY_SM:view==='ring'?KEY_RING:KEY_PAIRS;$('#onlyL').hidden=!smv;$('#fig').classList.toggle('smv',smv);$('#smbar').hidden=!smv;
+  if(view==='sm'){drawSM(svg,W,H,L,e);drawMini();return}
+  if(view==='ring'){drawRing(svg,W,H,L,e);drawMini();return}
+  const narrow=W<520,bw=narrow?104:132,bh=narrow?34:40,sx=16+bw/2,ax=W-16-(narrow?52:66);
+  const top=58,ys=STATES.map((_,i)=>top+i*((H-top-30)/7));
+  const ya={none:ys[1]+((ys[2]-ys[1])/2),practice:(ys[3]+ys[4])/2,review:ys[6]-((ys[6]-ys[5])/2)};
+  const cur=new Set(e.dec.map(d=>d.s+'|'+d.a));
+  let lines=[],labels=[];
+  for(const s of STATES)for(const a of ACTS){
+    const lg=legal(s).includes(a),key=s+'|'+a,x1=sx+bw/2,y1=ys[STATES.indexOf(s)],x2=ax-(narrow?52:66),y2=ya[a];
+    let c='var(--g)',w=1.6,d='',o=.55,z=1;
+    if(view==='24'){o=.5}
+    else if(!lg){c='var(--ill)';w=1.2;d='5 5';o=1}
+    else if(view==='8'){const j=pidx[key],vis=snap[j][2];const lead=L[s]===a&&vis>0;c=lead?'var(--g)':'#9fb8a7';w=lead?4.5:1.4+Math.min(3,Math.log2(1+vis)*.5);o=lead?1:.8;z=lead?3:2}
+    else{const j=pidx[key];w=1.4+Math.min(4,Math.log2(1+snap[j][2])*.7);o=.8;z=2}
+    if(cur.has(key)){c='var(--red)';w=Math.max(w,4);o=1;z=4}
+    lines.push([z,`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}" opacity="${o}" stroke-linecap="round"/>`]);
+    if(lg&&view!=='24'&&!narrow){const j=pidx[key];const t=.5,lx=x1+(x2-x1)*t,ly=y1+(y2-y1)*t;if(snap[j][2]>0&&cur.has(key))labels.push(`<text x="${lx}" y="${ly-5}" font-size="12" text-anchor="middle" fill="${cur.has(key)?'var(--red)':'var(--g)'}" font-weight="700">Q ${snap[j][0].toFixed(2)} · ${snap[j][2]}</text>`)}
+  }
+  lines.sort((a,b)=>a[0]-b[0]);
+  const nodes=STATES.map((s,i)=>`<rect x="${sx-bw/2}" y="${ys[i]-bh/2}" width="${bw}" height="${bh}" rx="8" fill="${s.endsWith('passed')?'var(--gl)':'color-mix(in srgb,var(--red) 10%,var(--bg))'}" stroke="${e.dec.some(d=>d.s===s)?'var(--red)':'var(--g)'}" stroke-width="${e.dec.some(d=>d.s===s)?3:1.6}"/><text x="${sx}" y="${ys[i]+5}" text-anchor="middle" font-size="${narrow?13:15}" font-weight="700" fill="var(--ink)">${s}</text>`).join('');
+  const acts=ACTS.map(a=>`<rect x="${ax-(narrow?52:66)}" y="${ya[a]-22}" width="${narrow?104:132}" height="44" rx="22" fill="var(--g)"/><text x="${ax}" y="${ya[a]+5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--bg)" style="stroke:none">${a}</text>`).join('');
+  const cap=view==='24'?'All 24 state–action pairs (8 states × 3 actions)':view==='15'?'15 legal pairs; line weight = visits so far':(narrow?`Episode ${k}: ${STATES.filter(s=>L[s]===D.leaders[s]).length} of 8 match final`:`Learned policy at episode ${k}: ${STATES.filter(s=>L[s]===D.leaders[s]).length} of 8 states already match the final policy`);
+  svg.innerHTML=`<text x="12" y="20" font-size="13" fill="var(--mut)">${esc(cap)}</text>`+lines.map(l=>l[1]).join('')+labels.join('')+nodes+acts;
+  drawMini();
+}
+const KEY_PAIRS=document.querySelector('#key').innerHTML;
+const KEY_SM='<span><i style="border-color:var(--an)"></i>none</span><span><i style="border-color:var(--ap)"></i>practice</span><span><i style="border-color:var(--ar)"></i>review</span><span><i style="border-top:2px dashed var(--mut)"></i>repeat: back to the same level</span><span><i style="border-color:var(--red)"></i>this episode (solid = selected step)</span><span>Each drive in a level gives a state; the state chooses an action; each action has its own outcome. <b>Repeat</b> plays another drive in the same level and the next decision is made at the new state. <b>Advance</b> finishes the competency and its reward waits for the next measurement. Practice and review only advance at the last of the 3 attempts. Line weight and numbers = times up to this episode.</span>';
+const ANG={'M1-passed':157.5,'M2-passed':112.5,'M3-passed':67.5,'M4-passed':22.5,'M4-failed':-22.5,'M3-failed':-67.5,'M2-failed':-112.5,'M1-failed':-157.5};
+const KEY_RING='<span><i style="border-color:var(--an)"></i>n = none (move on)</span><span><i style="border-color:var(--ap)"></i>p = practice</span><span><i style="border-color:var(--ar)"></i>r = review</span><span><i style="border-color:var(--red)"></i>this episode (solid = selected step)</span><span><i style="border-top:2px dashed var(--mut)"></i>episode starts here</span><span>Line weight and number = times taken up to this episode. Centre = episode ends.</span>';
+const AC={none:'an',practice:'ap',review:'ar'},AI={none:0,practice:1,review:2};
+const OUT=[
+ {id:'ADV:none',a:'none',kind:'ADV',t:'Advance · none',d:'competency done, no added scenarios',r:'r = A(next)'},
+ {id:'ADV:practice',a:'practice',kind:'ADV',t:'Advance · practice (3rd try)',d:'3 more scenarios, then done',r:'r = A(next) − 0.06'},
+ {id:'ADV:review',a:'review',kind:'ADV',t:'Advance · review (3rd try)',d:'lesson + 3 scenarios, then done',r:'r = A(next) − 0.06'},
+ {id:'REP:practice',a:'practice',kind:'REP',t:'Repeat · practice',d:'repeat drive, 3 new scenario variants',r:'r = −0.06 + best Q(new state)'},
+ {id:'REP:review',a:'review',kind:'REP',t:'Repeat · review',d:'lesson first, then the repeat drive',r:'r = −0.06 + best Q(new state)'}];
+function drawSM(svg,W,H,L,e){
+  const narrow=W<600,top=40,bot=H-(narrow?76:92),bh=narrow?30:36,oh=narrow?40:54;
+  const BW=narrow?[34,56,52,108,34]:[56,104,84,210,62],F=[0,.14,.36,.75,1];
+  const CX=F.map((f,i)=>12+BW[i]/2+f*(W-24-BW[i]));
+  const ACTS3=['none','practice','review'],yy=(n,i)=>top+(i+.5)*(bot-top)/n;
+  const B={LV:{x:CX[0],y:(top+bot)/2,w:BW[0],h:bot-top},L1:{x:CX[4],y:(top+bot)/2,w:BW[4],h:bot-top}};
+  STATES.forEach((t,i)=>B[t]={x:CX[1],y:yy(8,i),w:BW[1],h:bh});
+  ACTS3.forEach((t,i)=>B['A:'+t]={x:CX[2],y:yy(3,i),w:BW[2],h:bh});
+  OUT.forEach((o,i)=>B[o.id]={x:CX[3],y:yy(5,i),w:BW[3],h:oh});
+  const C={},inc=x=>C[x]=(C[x]||0)+1,ok=q=>(q.next?'REP:':'ADV:')+q.a;
+  for(let i=0;i<k;i++)for(const q of D.episodes[i].rew){inc('LV>'+q.s);inc(q.s+'>A:'+q.a);inc('A:'+q.a+'>'+ok(q));inc(ok(q)+(q.next?'>LV':'>L1'))}
+  const si=Math.min(sub,e.rew.length-1),sel=e.rew[si];smbar(e,si);
+  const cur=new Map(),mark=(x,i)=>{if(!cur.has(x))cur.set(x,new Set());cur.get(x).add(i)};
+  e.rew.forEach((q,i)=>{mark('LV>'+q.s,i);mark(q.s+'>A:'+q.a,i);mark('A:'+q.a+'>'+ok(q),i);mark(ok(q)+(q.next?'>LV':'>L1'),i)});
+  const only=$('#only').checked,wd=n=>1+Math.min(6,Math.log2(1+n)*.8);
+  const paths=[],labs=[];
+  for(const [key,n] of Object.entries(C)){
+    const [f,t]=key.split('>');
+    if(only&&f in L&&t.startsWith('A:')&&L[f]!==t.slice(2)&&!cur.has(key))continue;
+    const st=cur.get(key),isSel=st&&st.has(si);
+    const act=f.includes(':')?f.split(':')[1]:t.includes(':')?t.split(':')[1]:null;
+    const col=st?'var(--red)':act?`var(--${AC[act]})`:'var(--mut)',mk=st?'red':act?AC[act]:'mut';
+    let w=isSel?Math.max(4,wd(n)+1):st?Math.max(2.4,wd(n)):wd(n);if(f==='LV'&&!st)w=Math.min(w,3);
+    const p=B[f],q=B[t];let d,lx,ly,dash='';
+    if(t==='LV'){ // repeat: loop back along the bottom into the Level bar
+      const lane=f==='REP:practice'?0:1,g=narrow?12:18,x1=p.x-p.w/2+(lane?p.w*.62:p.w*.38),y1=p.y+p.h/2,yb=bot+(narrow?16:22)+lane*g,x2=q.x+(lane?6:-6),y2=q.y+q.h/2+2;
+      d=`M${x1},${y1} L${x1},${yb} L${x2},${yb} L${x2},${y2}`;lx=x2+(x1-x2)*(lane?.68:.34);ly=yb;dash=st?'':'6 4';
+    }else{
+      const x1=p.x+p.w/2,y1=f==='LV'?q.y:p.y,x2=q.x-q.w/2-2,y2=t==='L1'?p.y:q.y,dx=(x2-x1)/2;
+      d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`;lx=(x1+x2)/2;ly=(y1+y2)/2;
+    }
+    const nm=x=>x==='LV'?'Level':x==='L1'?'Level + 1':x.startsWith('A:')?x.slice(2):(OUT.find(o=>o.id===x)||{t:x}).t;
+    paths.push([isSel?4:st?3:1,`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="${st&&!isSel?'6 4':dash}" opacity="${isSel?1:st?.5:f==='LV'?.45:.85}" marker-end="url(#mk-${mk})"><title>${esc(nm(f)+' → '+nm(t)+': '+n+' time'+(n>1?'s':'')+' up to episode '+k)}</title></path>`]);
+    const showL=f!=='LV'&&(st||!narrow||n>=3);
+    if(showL)labs.push([isSel?4:st?3:1,`<text x="${lx}" y="${ly+(t==='LV'?-4:4)}" font-size="${narrow?10:12}" font-weight="700" text-anchor="middle" fill="${col}" opacity="${isSel||!st?1:.6}">${t==='LV'?(narrow?n:(f==='REP:practice'?'practice':'review')+' → repeat in the same level · '+n):n}</text>`]);
+  }
+  paths.sort((x,y)=>x[0]-y[0]);labs.sort((x,y)=>x[0]-y[0]);
+  const hitS=new Set(e.rew.map(q=>q.s)),hitA=new Set(e.rew.map(q=>q.a)),hitO=new Set(e.rew.map(ok));
+  const rect=(b,rx,fill,stroke,sw)=>`<rect x="${b.x-b.w/2}" y="${b.y-b.h/2}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  const T=(x,y,txt,sz,wt,fill,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${sz}" font-weight="${wt}" fill="${fill}">${txt}</text>`;
+  let nodes='';
+  const nxt=e.level<6?'Level '+(e.level+1):'mock exam';
+  for(const [id,lab,sub2] of [['LV','Level',`now: ${e.level}`],['L1',narrow?'Lvl+1':'Level + 1',narrow?'':nxt]]){const b=B[id];nodes+=rect(b,10,'var(--card)',id==='LV'||e.rew.some(q=>!q.next)?'var(--red)':'var(--ink)',1.6)+T(b.x,b.y-2,lab,narrow?11:14,800,'var(--ink)')+(sub2?T(b.x,b.y+14,sub2,narrow?9:10.5,400,'var(--mut)'):'')}
+  for(const t of STATES){const b=B[t],pass=t.endsWith('passed');nodes+=rect(b,7,pass?'var(--gl)':'color-mix(in srgb,var(--red) 10%,var(--bg))',hitS.has(t)?'var(--red)':'var(--ink)',hitS.has(t)?2.6:1.3)+T(b.x,b.y+(narrow?4:-1),narrow?t.slice(0,2)+(pass?'-p':'-f'):t.slice(0,2)+' '+(pass?'passed':'failed'),narrow?11:14,800,'var(--ink)')+(narrow?'':T(b.x,b.y+12,'learned: '+L[t],10,400,'var(--mut)'))}
+  for(const a of ACTS3){const b=B['A:'+a];nodes+=rect(b,b.h/2,`color-mix(in srgb,var(--${AC[a]}) 14%,var(--bg))`,hitA.has(a)?'var(--red)':`var(--${AC[a]})`,hitA.has(a)?2.6:1.5)+T(b.x,b.y+5,a,narrow?11:14,800,'var(--ink)')}
+  for(const o of OUT){const b=B[o.id],hit=hitO.has(o.id);nodes+=rect(b,8,'var(--bg)',hit?'var(--red)':`var(--${AC[o.a]})`,hit?2.6:1.5)+`<rect x="${b.x-b.w/2}" y="${b.y-b.h/2}" width="5" height="${b.h}" fill="var(--${AC[o.a]})" style="stroke:none"/>`;
+    const x0=b.x-b.w/2+11;
+    if(narrow)nodes+=T(x0,b.y-3,(o.kind==='ADV'?'Advance':'Repeat')+' · '+o.a,10.5,800,'var(--ink)','start')+T(x0,b.y+10,o.kind==='ADV'?(o.a==='none'?'done':'last attempt'):(o.a==='review'?'lesson + drive':'new variants'),9,400,'var(--mut)','start');
+    else nodes+=T(x0,b.y-9,o.t,13,800,'var(--ink)','start')+T(x0,b.y+6,o.d,10.5,400,'var(--mut)','start')+T(x0,b.y+20,o.r,10.5,600,`var(--${AC[o.a]})`,'start');}
+  const pill=(id,txt,strong,dy=0)=>{const b=B[id],w=txt.length*(narrow?5.6:6.4)+12,h=narrow?14:16,x=Math.min(Math.max(b.x-b.w/2+w/2-6,w/2+2),W-w/2-2),y=b.y-b.h/2-1+dy;
+    return `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${strong?'var(--red)':'var(--bg)'}" stroke="${strong?'var(--red)':'var(--mut)'}" stroke-width="1.3"/><text x="${x}" y="${y+(narrow?3.2:3.8)}" text-anchor="middle" font-size="${narrow?8.5:9.5}" font-weight="800" letter-spacing=".05em" fill="${strong?'var(--bg)':'var(--mut)'}" style="stroke:none">${txt}</text>`};
+  const tg={};const add=(id,t)=>{(tg[id]=tg[id]||[]).push(t)};
+  add('LV','STAGE');if(si>0)add(e.rew[si-1].s,'PREVIOUS');add(sel.s,'CURRENT');add('A:'+sel.a,'ACTION');add(ok(sel),'OUTCOME');
+  if(sel.next){add(sel.next,'NEXT')}else add('L1','NEXT');
+  let pills='';for(const [id,ts] of Object.entries(tg))pills+=pill(id,ts.join(' · '),ts.some(t=>t!=='PREVIOUS'&&t!=='STAGE'),id==='LV'||id==='L1'?14:0);
+  const mk=['an','ap','ar','red','mut'].map(m=>`<marker id="mk-${m}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--${m})" style="stroke:none"/></marker>`).join('');
+  const hd=['Stage','State','Action','Action → outcome','Next stage'].map((h,i)=>T(CX[i],top-14,(narrow?['Lvl','State','Action','Outcome','Next'][i]:h).toUpperCase(),narrow?9:11,800,'var(--mut)')).join('');
+  svg.innerHTML=`<defs>${mk}</defs>`+hd+paths.map(x=>x[1]).join('')+nodes+labs.map(x=>x[1]).join('')+pills;
+}
+function drawRing(svg,W,H,L,e){
+  const narrow=W<520,r=narrow?21:29,cx=W/2,cy=H/2+12;
+  const rx=Math.max(80,W/2-r-(narrow?44:86)),ry=Math.max(80,H/2-r-(narrow?52:64));
+  const P={};for(const s of STATES){const t=ANG[s]*Math.PI/180;P[s]={x:cx+rx*Math.cos(t),y:cy-ry*Math.sin(t),ux:Math.cos(t),uy:-Math.sin(t)}}
+  P.END={x:cx,y:cy};const rEnd=14;
+  const C={},EN={};
+  for(let i=0;i<k;i++){const ep=D.episodes[i];EN[ep.dec[0].s]=(EN[ep.dec[0].s]||0)+1;for(const q of ep.rew){const key=q.s+'>'+(q.next||'END')+'>'+q.a;C[key]=(C[key]||0)+1}}
+  const cur=new Map();e.rew.forEach((q,i)=>{const key=q.s+'>'+(q.next||'END')+'>'+q.a;cur.set(key,[...(cur.get(key)||[]),i+1])});
+  const si=Math.min(sub,e.rew.length-1),sr=e.rew[si],selKey=sr.s+'>'+(sr.next||'END')+'>'+sr.a;
+  smbar(e,si);
+  const only=$('#only').checked,wd=n=>1.2+Math.min(5,Math.log2(1+n)*.75);
+  const paths=[],labs=[];
+  for(const [key,n] of Object.entries(C)){
+    const [f,t,a]=key.split('>'),st=cur.get(key);
+    if(only&&L[f]!==a&&!st)continue;
+    const isSel=key===selKey,col=st?'var(--red)':`var(--${AC[a]})`,mk=st?'red':AC[a],w=isSel?Math.max(4.5,wd(n)+1):st?Math.max(2.5,wd(n)):wd(n);
+    let d,lx,ly;const p=P[f];
+    if(f===t){const base=Math.atan2(p.uy,p.ux)-.45,L1=r*2.5+AI[a]*13,a1=base-.42,a2=base+.42;
+      const sx=p.x+r*Math.cos(a1),sy=p.y+r*Math.sin(a1),ex=p.x+(r+2)*Math.cos(a2),ey=p.y+(r+2)*Math.sin(a2),c1x=p.x+L1*Math.cos(a1-.25),c1y=p.y+L1*Math.sin(a1-.25),c2x=p.x+L1*Math.cos(a2+.25),c2y=p.y+L1*Math.sin(a2+.25);
+      d=`M${sx},${sy} C${c1x},${c1y} ${c2x},${c2y} ${ex},${ey}`;lx=(sx+3*c1x+3*c2x+ex)/8;ly=(sy+3*c1y+3*c2y+ey)/8;}
+    else{const q=P[t],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+      const off=t==='END'?(AI[a]-1)*15:len*.1+AI[a]*15,mx=(p.x+q.x)/2+nx*off,my=(p.y+q.y)/2+ny*off;
+      const u1=Math.hypot(mx-p.x,my-p.y),u2=Math.hypot(q.x-mx,q.y-my),rt=t==='END'?rEnd+3:r+2;
+      const sx=p.x+(mx-p.x)/u1*r,sy=p.y+(my-p.y)/u1*r,ex=q.x-(q.x-mx)/u2*rt,ey=q.y-(q.y-my)/u2*rt;
+      d=`M${sx},${sy} Q${mx},${my} ${ex},${ey}`;const tt=t==='END'?.32:.5;lx=(1-tt)*(1-tt)*sx+2*tt*(1-tt)*mx+tt*tt*ex;ly=(1-tt)*(1-tt)*sy+2*tt*(1-tt)*my+tt*tt*ey;}
+    const tip=`${f} → ${a} → ${t==='END'?'episode ends':t}: ${n} time${n>1?'s':''} up to episode ${k}`;
+    paths.push([isSel?4:st?3:1,`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" marker-end="url(#mk-${mk})" opacity="${isSel?1:st?.45:.85}" stroke-dasharray="${st&&!isSel?'6 4':''}" stroke-linecap="round"><title>${esc(tip)}</title></path>`]);
+    if(st||!narrow||n>=3)labs.push([isSel?4:st?3:1,`<text x="${lx}" y="${ly+4}" font-size="${narrow?11:12}" font-weight="700" text-anchor="middle" fill="${col}" opacity="${isSel||!st?1:.6}">${st?'step '+st.join(',')+' · ':''}${isSel?a:a[0]} ${n}</text>`]);
+  }
+  paths.sort((x,y)=>x[0]-y[0]);labs.sort((x,y)=>x[0]-y[0]);
+  const ent=STATES.filter(s=>EN[s]).map(s=>{const p=P[s],an=Math.atan2(p.uy,p.ux)+.6,R=r+(narrow?28:40),isc=e.dec[0].s===s,c=isc?'var(--red)':'var(--mut)';
+    const sx=p.x+R*Math.cos(an),sy=p.y+R*Math.sin(an),ex=p.x+(r+3)*Math.cos(an),ey=p.y+(r+3)*Math.sin(an);
+    return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-width="${isc?3:1.5}" stroke-dasharray="4 3" marker-end="url(#mk-${isc?'red':'mut'})"><title>${esc(EN[s]+' episodes started at '+s)}</title></line><circle cx="${sx}" cy="${sy}" r="4" fill="${c}"/><text x="${sx+Math.cos(an)*12}" y="${sy+Math.sin(an)*12+4}" font-size="11" text-anchor="middle" fill="${c}">${EN[s]}</text>`}).join('');
+  const inEp=new Set(e.dec.map(x=>x.s));
+  const nodes=STATES.map(s=>{const p=P[s],hit=inEp.has(s),pass=s.endsWith('passed');return `<g><title>${esc(s+': learned action now '+L[s])}</title><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${pass?'var(--gl)':'color-mix(in srgb,var(--red) 10%,var(--bg))'}" stroke="${hit?'var(--red)':'var(--ink)'}" stroke-width="${hit?3:1.5}"/><text x="${p.x}" y="${p.y+(narrow?0:-1)}" text-anchor="middle" font-size="${narrow?13:16}" font-weight="800" fill="var(--ink)">${s.slice(0,2)}</text><text x="${p.x}" y="${p.y+(narrow?11:14)}" text-anchor="middle" font-size="${narrow?9:11}" fill="var(--mut)">${pass?'passed':'failed'}</text></g>`}).join('');
+  const pill=(x,y,txt,c,fill)=>{const w=txt.length*(narrow?6.1:6.8)+14,h=narrow?17:20;return `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" stroke="${c}" stroke-width="1.5"/><text x="${x}" y="${y+(narrow?3.5:4)}" text-anchor="middle" font-size="${narrow?9.5:10.5}" font-weight="800" letter-spacing=".05em" fill="${c==='var(--red)'&&fill!=='var(--bg)'?'var(--bg)':c}" style="stroke:none">${txt}</text>`};
+  const tags={};const add=(s,t)=>{(tags[s]=tags[s]||[]).push(t)};
+  if(si>0)add(e.rew[si-1].s,'PREVIOUS');
+  add(sr.s,'CURRENT');add(sr.next||'END','NEXT');
+  if(si===0)add(sr.s,'START');
+  let pills='';
+  for(const [s,ts] of Object.entries(tags)){
+    const order=['START','PREVIOUS','CURRENT','NEXT'],txt=order.filter(t=>ts.includes(t)).join(' · ')+(s==='END'?' : END':' STATE');
+    const isCur=ts.includes('CURRENT'),isNext=ts.includes('NEXT');
+    const c=isCur||isNext?'var(--red)':'var(--mut)',fill=isCur?'var(--red)':'var(--bg)';
+    if(s==='END'){pills+=pill(cx,cy-rEnd-14,txt.replace(' : END',': EPISODE ENDS'),c,fill);continue}
+    const p=P[s],dist=r+(narrow?17:22);pills+=pill(p.x-p.ux*dist,p.y-p.uy*dist,txt,c,fill);
+  }
+  const end=`<circle cx="${cx}" cy="${cy}" r="${rEnd}" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${rEnd-5}" fill="var(--ink)"/><text x="${cx}" y="${cy+rEnd+15}" text-anchor="middle" font-size="12" fill="var(--mut)">episode ends</text>`;
+  const mk=['an','ap','ar','red','mut'].map(m=>`<marker id="mk-${m}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--${m})" style="stroke:none"/></marker>`).join('');
+  const tot=Object.values(C).reduce((x,y)=>x+y,0);
+  const cap=narrow?`Episode ${k}: ${tot} transitions`:`State machine at episode ${k}: ${tot} transitions so far${only?', learned actions only':''}. Top: passed states; bottom: failed.`;
+  svg.innerHTML=`<defs>${mk}</defs><text x="12" y="20" font-size="13" fill="var(--mut)">${esc(cap)}</text>`+paths.map(x=>x[1]).join('')+ent+end+nodes+labs.map(x=>x[1]).join('')+pills;
+}
+function smbar(e,si){
+  const n=e.rew.length,r=e.rew[si],d=e.dec[si];
+  const sel=d.sel==='explore'?'explore':d.sel==='forced'?'only legal action':'exploit';
+  const next=r.next?`<span class="chip cur"><small>Next state</small><b>${esc(r.next)}</b></span>`:`<span class="chip cur"><small>Next</small><b>episode ends</b></span>`;
+  const rr=r.kind==='terminal'?`Reward ${r.r.toFixed(2)}, measured by the ${esc(BY[r.by]||r.by)}`:`Reward ${r.r.toFixed(2)} (step cost); the next decision is made at ${esc(r.next)}`;
+  $('#smbar').innerHTML=`<button id="sp" aria-label="Previous step" ${si?'':'disabled'}>◀</button><span class="sn">Step ${si+1} of ${n}</span><button id="sn" aria-label="Next step" ${si<n-1?'':'disabled'}>▶</button>
+  <div class="flow">${si?`<span class="chip"><small>Previous state</small><b>${esc(e.rew[si-1].s)}</b></span><span class="arw">→</span>`:''}<span class="chip cur"><small>Current state</small><b>${esc(r.s)}</b></span><span class="arw">→</span><span class="chip"><small>Action</small><b>${esc(r.a)} <span style="font-weight:400;color:var(--mut)">(${sel})</span></b></span><span class="arw">→</span>${next}</div>
+  <div class="smr">${rr} · Q ${r.qb.toFixed(3)} → ${r.qa.toFixed(3)} · mastery P = ${d.mp.toFixed(2)}</div>`;
+  $('#sp').onclick=()=>{sub=si-1;card();draw()};$('#sn').onclick=()=>{sub=si+1;card();draw()};
+}
+function drawMini(){
+  const svg=$('#mini'),W=svg.clientWidth,H=svg.clientHeight,c=D.curve;
+  const lo=Math.min(...c.map(x=>x[0]),D.rule)-.005,hi=Math.max(...c.map(x=>x[0]))+.005,X=i=>8+(W-16)*(i/(c.length-1)),Y=v=>6+(H-24)*(1-(v-lo)/(hi-lo));
+  const p=c.map((x,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(x[0]).toFixed(1)}`).join('');
+  svg.innerHTML=`<line x1="8" x2="${W-8}" y1="${Y(D.rule)}" y2="${Y(D.rule)}" stroke="var(--red)" stroke-dasharray="5 4"/><path d="${p}" fill="none" stroke="var(--g)" stroke-width="2.2"/><line x1="${X(k-1)}" x2="${X(k-1)}" y1="4" y2="${H-16}" stroke="var(--ink)" stroke-width="1"/><circle cx="${X(k-1)}" cy="${Y(c[k-1][0])}" r="5" fill="var(--g)"/><text x="${Math.min(W-90,X(k-1)+6)}" y="${H-3}" font-size="12" fill="var(--ink)">${c[k-1][0].toFixed(3)}</text><text x="8" y="${H-3}" font-size="12" fill="var(--mut)">ep 1</text><text x="${W-8}" y="${H-3}" font-size="12" fill="var(--mut)" text-anchor="end">483</text>`;
+}
+function card(){
+  const e=D.episodes[k-1],c=D.counts[k-1];
+  $('#h').textContent=`Episode ${k}: ${e.comp}, Level ${e.level}`;
+  $('#meta').textContent=`Participant P${String(e.p).padStart(2,'0')} · ${e.dec.length} decision${e.dec.length>1?'s':''} in this episode`;
+  $('#stats').innerHTML=`<div><b>${c[0]}</b>decisions so far</div><div><b>${c[1]}</b>rewards settled</div><div><b>${c[2]}</b>explorations</div>`;
+  const rw={};for(const r of e.rew)rw[r.s+'|'+r.a]=r;
+  $('#steps').innerHTML=e.dec.map((d,i)=>{const r=e.rew[i];const sel=d.sel==='explore'?'<span class="tag ex">explore</span>':d.sel==='forced'?'<span class="tag">only legal action</span>':'<span class="tag">exploit</span>';
+    const rr=r?`Reward ${r.r.toFixed(2)} (${r.kind==='terminal'?'episode ends, measured by the '+esc(BY[r.by]||r.by):'step cost, next state '+esc(r.next)}); target ${r.tgt.toFixed(2)}; Q ${r.qb.toFixed(3)} → ${r.qa.toFixed(3)} (update ${r.na})`:'Reward not yet settled';
+    return `<div class="step${(view==='sm'||view==='ring')&&i===Math.min(sub,e.dec.length-1)?' sel':''}" data-i="${i}"><div class="t">${i+1}. ${esc(d.s)} → ${esc(d.a)} ${sel}</div><div>Mastery P = ${d.mp.toFixed(2)} · legal: ${d.legal.map(esc).join(', ')} · chance ${Math.round(d.prob*100)}%</div><div>${rr}</div></div>`}).join('');
+  document.querySelectorAll('#steps .step').forEach(el=>el.onclick=()=>{sub=+el.dataset.i;if(view!=='sm'&&view!=='ring')return;card();draw()});
+  const snap=D.snaps[k-1],L=leaders(snap);
+  $('#tbl').innerHTML='<tr><th>State</th><th>Leader now</th><th>Final</th><th>Q (visits)</th></tr>'+STATES.map(s=>`<tr><td>${s}</td><td>${snap[pidx[s+'|'+L[s]]][2]?L[s]:'–'}</td><td>${D.leaders[s]}</td><td class="n">${legal(s).map(a=>`${a[0]}: ${snap[pidx[s+'|'+a]][0].toFixed(2)} (${snap[pidx[s+'|'+a]][2]})`).join(' · ')}</td></tr>`).join('');
+}
+function go(n){k=Math.max(1,Math.min(483,n|0||1));sub=0;$('#sl').value=k;$('#num').value=k;card();draw();}
+$('#sl').addEventListener('input',e=>go(+e.target.value));
+$('#num').addEventListener('change',e=>go(+e.target.value));
+$('#prev').onclick=()=>go(k-1);$('#next').onclick=()=>go(k+1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='number')return;if(e.key==='ArrowLeft')go(k-1);if(e.key==='ArrowRight')go(k+1)});
+$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶ Play';return}if(k>=483)go(1);$('#play').textContent='❚❚ Pause';timer=setInterval(()=>{if(k>=483){clearInterval(timer);timer=null;$('#play').textContent='▶ Play';return}go(k+1)},120)};
+$('#only').onchange=()=>draw();
+$('#wide').onclick=()=>{const on=document.body.classList.toggle('wide');$('#wide').setAttribute('aria-pressed',on);try{localStorage.setItem('wide',on?'1':'')}catch(_){};draw()};
+try{if(localStorage.getItem('wide')){document.body.classList.add('wide');$('#wide').setAttribute('aria-pressed','true')}}catch(_){}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));card();draw()});
+const ro=new ResizeObserver(()=>draw());ro.observe($('#fig'));ro.observe($('.mini'));
+fetch('replay.json').then(r=>r.json()).then(d=>{D=d;D.pairs.forEach((p,i)=>pidx[p[0]+'|'+p[1]]=i);go(k)}).catch(err=>{$('#h').textContent='The replay data could not be loaded.'});
+}
+</script>
