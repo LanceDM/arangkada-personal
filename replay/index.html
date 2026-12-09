@@ -11,7 +11,7 @@
    COLOUR white ground, dark green ink #14361f, green #24613c for learned, red #b03a2e for the live episode, grey for illegal
    TYPE Archivo for headings and numerals, system sans for text
    LAYOUT laptop: diagram left (60%), episode card right; slider bar under the title; phone: title, slider, diagram, card */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1612);--ink:light-dark(#14361f,#e3eee6);--mut:light-dark(#5b6b60,#9db0a3);--g:light-dark(#24613c,#5fbf85);--gl:light-dark(#e8f1eb,#1b2a21);--red:light-dark(#b03a2e,#ff7a6b);--line:light-dark(#d9e1dc,#2a3a30);--ill:light-dark(#cfcfcf,#3c4540);--card:light-dark(#f6f9f7,#15201a);--an:light-dark(#8a5cc0,#a57ad8);--ap:light-dark(#1f8a4c,#3fa466);--ar:light-dark(#2f63c8,#5c93e6)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1612);--ink:light-dark(#14361f,#e3eee6);--mut:light-dark(#5b6b60,#9db0a3);--g:light-dark(#24613c,#5fbf85);--gl:light-dark(#e8f1eb,#1b2a21);--red:light-dark(#b03a2e,#ff7a6b);--line:light-dark(#d9e1dc,#2a3a30);--ill:light-dark(#cfcfcf,#3c4540);--card:light-dark(#f6f9f7,#15201a);--an:light-dark(#8a5cc0,#a57ad8);--ap:light-dark(#1f8a4c,#3fa466);--ar:light-dark(#2f63c8,#5c93e6);--fb:light-dark(#b7791f,#e3a73f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;overflow-x:clip}
@@ -38,12 +38,13 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .step .t{font-weight:700}
 .step{cursor:pointer}.step.sel{outline:2px solid var(--red);outline-offset:-1px}
 .smbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
-.smbar .sn{font:800 15px Archivo,Arial;white-space:nowrap}
+.smbar[hidden]{display:none}.smbar .sn{font:800 15px Archivo,Arial;white-space:nowrap}
 .smbar button{min-height:36px;padding:4px 10px}
 .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 320px}
 .chip{display:inline-flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;padding:3px 9px;background:var(--bg);line-height:1.25}
 .chip small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:700}
 .chip b{font-size:14px}
+.chip.fb{border-color:var(--fb);border-style:dashed}.chip.fb small{color:var(--fb)}
 .chip.cur{border-color:var(--red)}.chip.cur small{color:var(--red)}
 .arw{color:var(--mut);font-weight:700}
 .smr{font-size:13px;color:var(--mut);flex-basis:100%}
@@ -72,6 +73,7 @@ body.wide .wrap{max-width:1600px}body.wide .main{grid-template-columns:minmax(0,
     <button data-v="24" aria-pressed="false">24 possible</button><button data-v="15" aria-pressed="false">15 legal</button><button data-v="8" aria-pressed="true">8 learned</button><button data-v="ring" aria-pressed="false">State machine</button><button data-v="sm" aria-pressed="false">Flow</button>
   </div>
   <button id="wide" aria-pressed="false" title="Give the diagram the full width">Wide view</button>
+  <label id="fbL" style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="fb" style="width:18px;height:18px;accent-color:var(--fb)"> Show fallback rule</label>
   <label id="onlyL" hidden style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="only" style="width:18px;height:18px;accent-color:var(--g)"> Learned actions only</label>
 </div>
 <div class="main">
@@ -87,7 +89,7 @@ body.wide .wrap{max-width:1600px}body.wide .main{grid-template-columns:minmax(0,
     <div id="steps"></div>
     <h2 style="margin-top:14px;font-size:16px">Policy quality so far</h2>
     <div class="mini"><svg id="mini"></svg></div>
-    <div class="note">Q-values and visits for every pair are in the table below. Estimated value per decision of the policy at each episode, scored with the final Q-values on all 625 logged situations. Dashed red: the fixed rule.</div>
+    <div class="note">Q-values and visits for every pair are in the table below. Estimated value per decision of the policy at each episode, scored with the final Q-values on all 625 logged situations. Dashed amber: the fallback rule (0.745).</div>
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
 </div>
@@ -98,6 +100,9 @@ const $=s=>document.querySelector(s);
 const STATES=['M1-passed','M2-passed','M3-passed','M4-passed','M1-failed','M2-failed','M3-failed','M4-failed'];
 const ACTS=['none','practice','review'];
 const legal=s=>s.endsWith('passed')?(s[1]==='1'?['practice']:['none','practice']):['practice','review'];
+const RULE=s=>s.endsWith('passed')?(+s[1]<=2?['practice']:['none']):['practice','review'];
+const FBKEY='<span><i style="border-top:2px dashed var(--fb)"></i>fallback rule: after a pass, practice if mastery P &lt; 0.80, otherwise none; after a fail, practice on the first fail and review on a repeat fail</span>';
+const fbOn=()=>$('#fb').checked;
 const BY={drive:'repeat drive',quiz:'short quiz',final:'mock exam',post_exam:'post-test'};
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D=null,k=300,view='8',timer=null,sub=0;
@@ -106,7 +111,7 @@ function leaders(snap){const L={};for(const s of STATES){let best=null;for(const
 function draw(){
   if(!D)return;const svg=$('#sm'),W=svg.clientWidth,H=svg.clientHeight;
   const snap=D.snaps[k-1],L=leaders(snap),e=D.episodes[k-1];
-  const smv=view==='sm'||view==='ring';$('#key').innerHTML=view==='sm'?KEY_SM:view==='ring'?KEY_RING:KEY_PAIRS;$('#onlyL').hidden=!smv;$('#fig').classList.toggle('smv',smv);$('#smbar').hidden=!smv;
+  const smv=view==='sm'||view==='ring';$('#key').innerHTML=(view==='sm'?KEY_SM:view==='ring'?KEY_RING:KEY_PAIRS)+(fbOn()?FBKEY:'');$('#onlyL').hidden=!smv;$('#fig').classList.toggle('smv',smv);$('#smbar').hidden=!smv;
   if(view==='sm'){drawSM(svg,W,H,L,e);drawMini();return}
   if(view==='ring'){drawRing(svg,W,H,L,e);drawMini();return}
   const narrow=W<520,bw=narrow?104:132,bh=narrow?34:40,sx=16+bw/2,ax=W-16-(narrow?52:66);
@@ -125,6 +130,8 @@ function draw(){
     lines.push([z,`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}" opacity="${o}" stroke-linecap="round"/>`]);
     if(lg&&view!=='24'&&!narrow){const j=pidx[key];const t=.5,lx=x1+(x2-x1)*t,ly=y1+(y2-y1)*t;if(snap[j][2]>0&&cur.has(key))labels.push(`<text x="${lx}" y="${ly-5}" font-size="12" text-anchor="middle" fill="${cur.has(key)?'var(--red)':'var(--g)'}" font-weight="700">Q ${snap[j][0].toFixed(2)} · ${snap[j][2]}</text>`)}
   }
+  if(fbOn()&&view!=='24')for(const s of STATES)for(const a of RULE(s)){const x1=sx+bw/2,y1=ys[STATES.indexOf(s)]+5,x2=ax-(narrow?52:66),y2=ya[a]+5,second=s.endsWith('failed')&&a==='review';
+    lines.push([5,`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--fb)" stroke-width="${second?1.6:2.4}" stroke-dasharray="${second?'3 4':'8 5'}" stroke-linecap="round"><title>${esc('Fallback rule: '+s+' → '+a+(s.endsWith('failed')?(second?' (repeat fail)':' (first fail)'):''))}</title></line>`])}
   lines.sort((a,b)=>a[0]-b[0]);
   const nodes=STATES.map((s,i)=>`<rect x="${sx-bw/2}" y="${ys[i]-bh/2}" width="${bw}" height="${bh}" rx="8" fill="${s.endsWith('passed')?'var(--gl)':'color-mix(in srgb,var(--red) 10%,var(--bg))'}" stroke="${e.dec.some(d=>d.s===s)?'var(--red)':'var(--g)'}" stroke-width="${e.dec.some(d=>d.s===s)?3:1.6}"/><text x="${sx}" y="${ys[i]+5}" text-anchor="middle" font-size="${narrow?13:15}" font-weight="700" fill="var(--ink)">${s}</text>`).join('');
   const acts=ACTS.map(a=>`<rect x="${ax-(narrow?52:66)}" y="${ya[a]-22}" width="${narrow?104:132}" height="44" rx="22" fill="var(--g)"/><text x="${ax}" y="${ya[a]+5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--bg)" style="stroke:none">${a}</text>`).join('');
@@ -179,6 +186,8 @@ function drawSM(svg,W,H,L,e){
     const showL=f!=='LV'&&(st||!narrow||n>=3);
     if(showL)labs.push([isSel?4:st?3:1,`<text x="${lx}" y="${ly+(t==='LV'?-4:4)}" font-size="${narrow?10:12}" font-weight="700" text-anchor="middle" fill="${col}" opacity="${isSel||!st?1:.6}">${t==='LV'?(narrow?n:(f==='REP:practice'?'practice':'review')+' → repeat in the same level · '+n):n}</text>`]);
   }
+  if(fbOn())for(const s of STATES)for(const a of RULE(s)){const p=B[s],q=B['A:'+a],second=s.endsWith('failed')&&a==='review',x1=p.x+p.w/2,y1=p.y+6,x2=q.x-q.w/2-2,y2=q.y+7,dx=(x2-x1)/2;
+    paths.push([5,`<path d="M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}" fill="none" stroke="var(--fb)" stroke-width="${second?1.6:2.4}" stroke-dasharray="${second?'3 4':'8 5'}" stroke-linecap="round"><title>${esc('Fallback rule: '+s+' → '+a+(s.endsWith('failed')?(second?' (repeat fail)':' (first fail)'):''))}</title></path>`])}
   paths.sort((x,y)=>x[0]-y[0]);labs.sort((x,y)=>x[0]-y[0]);
   const hitS=new Set(e.rew.map(q=>q.s)),hitA=new Set(e.rew.map(q=>q.a)),hitO=new Set(e.rew.map(ok));
   const rect=(b,rx,fill,stroke,sw)=>`<rect x="${b.x-b.w/2}" y="${b.y-b.h/2}" width="${b.w}" height="${b.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
@@ -186,7 +195,7 @@ function drawSM(svg,W,H,L,e){
   let nodes='';
   const nxt=e.level<6?'Level '+(e.level+1):'mock exam';
   for(const [id,lab,sub2] of [['LV','Level',`now: ${e.level}`],['L1',narrow?'Lvl+1':'Level + 1',narrow?'':nxt]]){const b=B[id];nodes+=rect(b,10,'var(--card)',id==='LV'||e.rew.some(q=>!q.next)?'var(--red)':'var(--ink)',1.6)+T(b.x,b.y-2,lab,narrow?11:14,800,'var(--ink)')+(sub2?T(b.x,b.y+14,sub2,narrow?9:10.5,400,'var(--mut)'):'')}
-  for(const t of STATES){const b=B[t],pass=t.endsWith('passed');nodes+=rect(b,7,pass?'var(--gl)':'color-mix(in srgb,var(--red) 10%,var(--bg))',hitS.has(t)?'var(--red)':'var(--ink)',hitS.has(t)?2.6:1.3)+T(b.x,b.y+(narrow?4:-1),narrow?t.slice(0,2)+(pass?'-p':'-f'):t.slice(0,2)+' '+(pass?'passed':'failed'),narrow?11:14,800,'var(--ink)')+(narrow?'':T(b.x,b.y+12,'learned: '+L[t],10,400,'var(--mut)'))}
+  for(const t of STATES){const b=B[t],pass=t.endsWith('passed');nodes+=rect(b,7,pass?'var(--gl)':'color-mix(in srgb,var(--red) 10%,var(--bg))',hitS.has(t)?'var(--red)':'var(--ink)',hitS.has(t)?2.6:1.3)+T(b.x,b.y+(narrow?4:-1),narrow?t.slice(0,2)+(pass?'-p':'-f'):t.slice(0,2)+' '+(pass?'passed':'failed'),narrow?11:14,800,'var(--ink)')+(narrow?'':T(b.x,b.y+12,fbOn()?`${L[t]} · rule ${t.endsWith('failed')?'p→r':RULE(t)[0]}`:'learned: '+L[t],10,400,'var(--mut)'))}
   for(const a of ACTS3){const b=B['A:'+a];nodes+=rect(b,b.h/2,`color-mix(in srgb,var(--${AC[a]}) 14%,var(--bg))`,hitA.has(a)?'var(--red)':`var(--${AC[a]})`,hitA.has(a)?2.6:1.5)+T(b.x,b.y+5,a,narrow?11:14,800,'var(--ink)')}
   for(const o of OUT){const b=B[o.id],hit=hitO.has(o.id);nodes+=rect(b,8,'var(--bg)',hit?'var(--red)':`var(--${AC[o.a]})`,hit?2.6:1.5)+`<rect x="${b.x-b.w/2}" y="${b.y-b.h/2}" width="5" height="${b.h}" fill="var(--${AC[o.a]})" style="stroke:none"/>`;
     const x0=b.x-b.w/2+11;
@@ -263,6 +272,7 @@ function smbar(e,si){
   const rr=r.kind==='terminal'?`Reward ${r.r.toFixed(2)}, measured by the ${esc(BY[r.by]||r.by)}`:`Reward ${r.r.toFixed(2)} (step cost); the next decision is made at ${esc(r.next)}`;
   $('#smbar').innerHTML=`<button id="sp" aria-label="Previous step" ${si?'':'disabled'}>◀</button><span class="sn">Step ${si+1} of ${n}</span><button id="sn" aria-label="Next step" ${si<n-1?'':'disabled'}>▶</button>
   <div class="flow">${si?`<span class="chip"><small>Previous state</small><b>${esc(e.rew[si-1].s)}</b></span><span class="arw">→</span>`:''}<span class="chip cur"><small>Current state</small><b>${esc(r.s)}</b></span><span class="arw">→</span><span class="chip"><small>Action</small><b>${esc(r.a)} <span style="font-weight:400;color:var(--mut)">(${sel})</span></b></span><span class="arw">→</span>${next}</div>
+  ${fbOn()?`<span class="chip fb"><small>Fallback rule</small><b>${esc(d.rule||'–')} <span style="font-weight:400;color:var(--mut)">(${d.rule===r.a?'same':'differs'})</span></b></span>`:''}
   <div class="smr">${rr} · Q ${r.qb.toFixed(3)} → ${r.qa.toFixed(3)} · mastery P = ${d.mp.toFixed(2)}</div>`;
   $('#sp').onclick=()=>{sub=si-1;card();draw()};$('#sn').onclick=()=>{sub=si+1;card();draw()};
 }
@@ -270,7 +280,7 @@ function drawMini(){
   const svg=$('#mini'),W=svg.clientWidth,H=svg.clientHeight,c=D.curve;
   const lo=Math.min(...c.map(x=>x[0]),D.rule)-.005,hi=Math.max(...c.map(x=>x[0]))+.005,X=i=>8+(W-16)*(i/(c.length-1)),Y=v=>6+(H-24)*(1-(v-lo)/(hi-lo));
   const p=c.map((x,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(x[0]).toFixed(1)}`).join('');
-  svg.innerHTML=`<line x1="8" x2="${W-8}" y1="${Y(D.rule)}" y2="${Y(D.rule)}" stroke="var(--red)" stroke-dasharray="5 4"/><path d="${p}" fill="none" stroke="var(--g)" stroke-width="2.2"/><line x1="${X(k-1)}" x2="${X(k-1)}" y1="4" y2="${H-16}" stroke="var(--ink)" stroke-width="1"/><circle cx="${X(k-1)}" cy="${Y(c[k-1][0])}" r="5" fill="var(--g)"/><text x="${Math.min(W-90,X(k-1)+6)}" y="${H-3}" font-size="12" fill="var(--ink)">${c[k-1][0].toFixed(3)}</text><text x="8" y="${H-3}" font-size="12" fill="var(--mut)">ep 1</text><text x="${W-8}" y="${H-3}" font-size="12" fill="var(--mut)" text-anchor="end">483</text>`;
+  svg.innerHTML=`<line x1="8" x2="${W-8}" y1="${Y(D.rule)}" y2="${Y(D.rule)}" stroke="var(--fb)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="${p}" fill="none" stroke="var(--g)" stroke-width="2.2"/><line x1="${X(k-1)}" x2="${X(k-1)}" y1="4" y2="${H-16}" stroke="var(--ink)" stroke-width="1"/><circle cx="${X(k-1)}" cy="${Y(c[k-1][0])}" r="5" fill="var(--g)"/><text x="${Math.min(W-90,X(k-1)+6)}" y="${H-3}" font-size="12" fill="var(--ink)">${c[k-1][0].toFixed(3)}</text><text x="8" y="${H-3}" font-size="12" fill="var(--mut)">ep 1</text><text x="${W-8}" y="${H-3}" font-size="12" fill="var(--mut)" text-anchor="end">483</text>`;
 }
 function card(){
   const e=D.episodes[k-1],c=D.counts[k-1];
@@ -280,10 +290,10 @@ function card(){
   const rw={};for(const r of e.rew)rw[r.s+'|'+r.a]=r;
   $('#steps').innerHTML=e.dec.map((d,i)=>{const r=e.rew[i];const sel=d.sel==='explore'?'<span class="tag ex">explore</span>':d.sel==='forced'?'<span class="tag">only legal action</span>':'<span class="tag">exploit</span>';
     const rr=r?`Reward ${r.r.toFixed(2)} (${r.kind==='terminal'?'episode ends, measured by the '+esc(BY[r.by]||r.by):'step cost, next state '+esc(r.next)}); target ${r.tgt.toFixed(2)}; Q ${r.qb.toFixed(3)} → ${r.qa.toFixed(3)} (update ${r.na})`:'Reward not yet settled';
-    return `<div class="step${(view==='sm'||view==='ring')&&i===Math.min(sub,e.dec.length-1)?' sel':''}" data-i="${i}"><div class="t">${i+1}. ${esc(d.s)} → ${esc(d.a)} ${sel}</div><div>Mastery P = ${d.mp.toFixed(2)} · legal: ${d.legal.map(esc).join(', ')} · chance ${Math.round(d.prob*100)}%</div><div>${rr}</div></div>`}).join('');
+    return `<div class="step${(view==='sm'||view==='ring')&&i===Math.min(sub,e.dec.length-1)?' sel':''}" data-i="${i}"><div class="t">${i+1}. ${esc(d.s)} → ${esc(d.a)} ${sel}</div><div>Mastery P = ${d.mp.toFixed(2)} · legal: ${d.legal.map(esc).join(', ')} · chance ${Math.round(d.prob*100)}%</div>${fbOn()&&d.rule?`<div style="color:var(--fb)">Fallback rule would choose <b>${esc(d.rule)}</b> (${d.rule===d.a?'same as the system':'differs from the system'})</div>`:''}<div>${rr}</div></div>`}).join('');
   document.querySelectorAll('#steps .step').forEach(el=>el.onclick=()=>{sub=+el.dataset.i;if(view!=='sm'&&view!=='ring')return;card();draw()});
   const snap=D.snaps[k-1],L=leaders(snap);
-  $('#tbl').innerHTML='<tr><th>State</th><th>Leader now</th><th>Final</th><th>Q (visits)</th></tr>'+STATES.map(s=>`<tr><td>${s}</td><td>${snap[pidx[s+'|'+L[s]]][2]?L[s]:'–'}</td><td>${D.leaders[s]}</td><td class="n">${legal(s).map(a=>`${a[0]}: ${snap[pidx[s+'|'+a]][0].toFixed(2)} (${snap[pidx[s+'|'+a]][2]})`).join(' · ')}</td></tr>`).join('');
+  $('#tbl').innerHTML='<tr><th>State</th><th>Leader now</th><th>Final</th>'+(fbOn()?'<th>Fallback rule</th>':'')+'<th>Q (visits)</th></tr>'+STATES.map(s=>`<tr><td>${s}</td><td>${snap[pidx[s+'|'+L[s]]][2]?L[s]:'–'}</td><td>${D.leaders[s]}</td>${fbOn()?`<td>${s.endsWith('failed')?'practice, then review':RULE(s)[0]}</td>`:''}<td class="n">${legal(s).map(a=>`${a[0]}: ${snap[pidx[s+'|'+a]][0].toFixed(2)} (${snap[pidx[s+'|'+a]][2]})`).join(' · ')}</td></tr>`).join('');
 }
 function go(n){k=Math.max(1,Math.min(483,n|0||1));sub=0;$('#sl').value=k;$('#num').value=k;card();draw();}
 $('#sl').addEventListener('input',e=>go(+e.target.value));
@@ -292,6 +302,8 @@ $('#prev').onclick=()=>go(k-1);$('#next').onclick=()=>go(k+1);
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='number')return;if(e.key==='ArrowLeft')go(k-1);if(e.key==='ArrowRight')go(k+1)});
 $('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶ Play';return}if(k>=483)go(1);$('#play').textContent='❚❚ Pause';timer=setInterval(()=>{if(k>=483){clearInterval(timer);timer=null;$('#play').textContent='▶ Play';return}go(k+1)},120)};
 $('#only').onchange=()=>draw();
+$('#fb').onchange=()=>{try{localStorage.setItem('fb',$('#fb').checked?'1':'')}catch(_){};card();draw()};
+try{if(localStorage.getItem('fb'))$('#fb').checked=true}catch(_){}
 $('#wide').onclick=()=>{const on=document.body.classList.toggle('wide');$('#wide').setAttribute('aria-pressed',on);try{localStorage.setItem('wide',on?'1':'')}catch(_){};draw()};
 try{if(localStorage.getItem('wide')){document.body.classList.add('wide');$('#wide').setAttribute('aria-pressed','true')}}catch(_){}
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));card();draw()});

@@ -3,6 +3,7 @@
 Reads the study cohort's Q-table updates (the same log used by 03_qlearning.py) and writes
 replay/replay.json. Episodes are ordered by their last decision; for each episode it stores
 the Q-table as it stood after that decision, the episode's decisions and settled rewards,
+the fixed (fallback) rule's action for each decision,
 and the estimated value of the policy held at that point (scored with the final Q-values on
 all logged situations, as in Chapter 4). Participant codes are replaced by P01-P21.
 
@@ -67,13 +68,14 @@ def main():
     order = sorted(eps, key=lambda k: eps[k][-1]["globalSeq"])
 
     # fixed rule and learned policy on every logged situation
-    failed, rows = {}, []
+    failed, rows, rule_of = {}, [], {}
     for u in visits:
         s, p = u["stateKey"], u["decision"]["masteryP"]
         fb = u["decision"].get("failedBefore")
         if fb is None:
             fb = failed.get(ep_key(u), False)
         rows.append((s, rule_action(s, p, fb)))
+        rule_of[u["eventId"]] = rows[-1][1]
         if s.endswith("failed"):
             failed[ep_key(u)] = True
     n = len(rows)
@@ -104,6 +106,7 @@ def main():
                 "s": u["stateKey"], "a": u["action"], "sel": u["decision"].get("selection"),
                 "legal": u["decision"]["legal"], "prob": r3(u["decision"].get("probability")),
                 "mp": r3(u["decision"]["masteryP"]), "phase": u.get("phase"),
+                "rule": rule_of[u["eventId"]],
             } for u in eps[k]],
             "rew": [{
                 "s": u["stateKey"], "a": u["action"], "kind": L["rewardKind"], "by": L["measuredBy"],
