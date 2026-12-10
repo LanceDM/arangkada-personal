@@ -1,0 +1,32 @@
+Off-policy evaluation of the routing policies on the logged decisions (benchmark method of related studies)
+Episodes: 483; decisions: 625; participants: 21
+Episode lengths: 1: 341, 2: 142
+Logged return per episode (the system as run): mean 0.7643
+Learned policy (deployed final table): M1-passed practice, M2-passed none, M3-passed none, M4-passed none, M1-failed practice, M2-failed practice, M3-failed practice, M4-failed review
+Replay check: Q-learning replayed on the logs reproduces the deployed table (max |dQ| = 0.00e+00); same policy: True
+Behaviour probabilities of logged actions: 0.1: 58, 0.5: 15, 0.9: 516, 1.0: 36
+
+Estimates (value per episode; bootstrap 95% CI by participant):
+ policy     IS    WIS   PDIS  PHWIS     DR    ECR      ESS  matched         WIS_ci       PHWIS_ci          DR_ci         ECR_ci
+learned 0.7625 0.7805 0.7626 0.7700 0.7776 0.7774 407.2390      413 0.742 to 0.820 0.726 to 0.813 0.738 to 0.816 0.740 to 0.814
+   rule 0.7523 0.7410 0.7521 0.7344 0.7194 0.7327 165.2346      360 0.658 to 0.811 0.640 to 0.809 0.644 to 0.780 0.683 to 0.778
+ random 0.7599 0.7221 0.7639 0.7514 0.6944 0.7090  60.7966      483 0.645 to 0.788 0.694 to 0.803 0.624 to 0.752 0.638 to 0.761
+ logged 0.7643 0.7643 0.7643 0.7643 0.7643 0.7643 483.0000      483 0.728 to 0.798 0.728 to 0.798 0.728 to 0.798 0.728 to 0.798
+
+Learned policy minus each baseline:
+baseline estimator  learned  baseline_value  difference  relative_pct         boot_ci  boot_share_higher  heldout_mean heldout_middle95  heldout_share_higher
+    rule       WIS   0.7805          0.7410      0.0395           5.3 -0.012 to 0.105               91.3        0.0314  -0.028 to 0.095                  81.5
+    rule     PHWIS   0.7700          0.7344      0.0356           4.9 -0.025 to 0.123               83.4        0.0298  -0.037 to 0.115                  77.5
+    rule        DR   0.7776          0.7194      0.0583           8.1  0.004 to 0.122               98.8        0.0452  -0.021 to 0.112                  93.2
+    rule       ECR   0.7774          0.7327      0.0448           6.1  0.020 to 0.072              100.0        0.0433  -0.018 to 0.087                  95.5
+  random       WIS   0.7805          0.7221      0.0584           8.1 -0.002 to 0.129               96.8        0.0490  -0.039 to 0.125                  88.2
+  random     PHWIS   0.7700          0.7514      0.0186           2.5 -0.024 to 0.063               79.3        0.0103  -0.074 to 0.066                  69.0
+  random        DR   0.7776          0.6944      0.0832          12.0  0.026 to 0.151               99.9        0.0772  -0.078 to 0.178                  86.7
+  random       ECR   0.7774          0.7090      0.0684           9.6  0.023 to 0.134               99.9        0.0743   0.002 to 0.160                  97.9
+  logged       WIS   0.7805          0.7643      0.0162           2.1  0.002 to 0.030               98.6        0.0073  -0.057 to 0.039                  74.2
+  logged     PHWIS   0.7700          0.7643      0.0058           0.8 -0.015 to 0.026               72.9       -0.0030  -0.085 to 0.036                  64.6
+  logged        DR   0.7776          0.7643      0.0134           1.7 -0.002 to 0.028               95.8        0.0027  -0.077 to 0.038                  69.0
+  logged       ECR   0.7774          0.7643      0.0132           1.7  0.000 to 0.025               97.6        0.0063  -0.074 to 0.080                  56.4
+
+Held-out splits: the policy picked on half the participants matched the deployed policy in 6.67 of 8 states on average (all 8 in 19.7% of splits).
+Notes: IS/PDIS are unbiased but high-variance; WIS/PHWIS are the weighted forms the related studies report; DR and ECR use the MDP built from the observed transitions (no simulated learners). ESS = effective number of episodes behind each estimate.
